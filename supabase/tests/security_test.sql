@@ -262,4 +262,26 @@ select pg_temp.expect_error($$select count(*) from public.site_visitors$$, 'perm
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
 select 'usage' t, u->>'visitors_today' visitors, u->>'page_views_today' views, u->'top_pages' pages, json_array_length(u->'daily') days
 from (select public.admin_usage(30)::json u) x;
+-- Receipt items: John (c) added rexp; split among the pool, claims, tax/tip proportional
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select public.set_expense_items((select v::uuid from ctx where k='rexp'),
+  (select jsonb_agg(x) from (select 'Burger' as name, 1000 as price_cents union all select 'Salad', 500 union all select 'Fries', 300) x),
+  array(select member_id from expense_participants where expense_id = (select v::uuid from ctx where k='rexp')));
+select 'items' t, count(*), sum(price_cents) from expense_items where expense_id = (select v::uuid from ctx where k='rexp');
+select 'shares add up after itemize' t, sum(share_cents) = (select amount_cents from expenses where id = (select v::uuid from ctx where k='rexp'))
+  from expense_participants where expense_id = (select v::uuid from ctx where k='rexp');
+select public.set_item_claim((select id from expense_items where name='Burger'), null, true);
+select 'shares add up after claim' t, sum(share_cents) = (select amount_cents from expenses where id = (select v::uuid from ctx where k='rexp')),
+  max(share_cents) filter (where member_id = (select john from ids)) > min(share_cents)
+  from expense_participants where expense_id = (select v::uuid from ctx where k='rexp');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.expect_error($$select public.set_item_claim((select id from expense_items where name='Salad'), (select john from ids), true)$$, 'only tap your own');
+select public.set_item_claim((select id from expense_items where name='Salad'), null, true);
+select pg_temp.expect_error($$select public.set_expense_items((select v::uuid from ctx where k='rexp'), '[{"name":"x","price_cents":1}]', array[(select john from ids)])$$, 'person who added');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.expect_error($$select public.set_expense_items((select v::uuid from ctx where k='rexp'), '[{"name":"Huge","price_cents":99999999}]', array[(select john from ids)])$$, 'more than the expense total');
+select 'final shares' t, sum(share_cents) = (select amount_cents from expenses where id = (select v::uuid from ctx where k='rexp')), count(*)
+  from expense_participants where expense_id = (select v::uuid from ctx where k='rexp');
+select public.set_expense_items((select v::uuid from ctx where k='rexp'), '[]', null);
+select 'itemized off' t, itemized from expenses where id = (select v::uuid from ctx where k='rexp');
 reset role;

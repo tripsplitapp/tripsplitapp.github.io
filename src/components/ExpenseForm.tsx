@@ -114,13 +114,19 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
     setError(null);
     if (!description.trim()) return setError("Add a description.");
     if (foreign && !(rateNum > 0)) return setError(`Enter the exchange rate from ${currency} to ${trip.currency}.`);
-    if (computed.problems.length) return setError(computed.problems[0]);
+    const itemized = !!expense?.itemized;
+    if (computed.problems.length && !(itemized && computed.payers.length)) return setError(computed.problems[0]);
+    // Split by items: send a simple equal split; the database then recomputes shares from the items.
+    const pool = itemized ? members.filter((m) => (expense?.item_pool ?? []).includes(m.id)) : [];
+    const participants = itemized && pool.length
+      ? splitEqual(totalCents, pool.length).map((c, i) => ({ member_id: pool[i].id, share_cents: c, percent: null }))
+      : computed.participants;
     setBusy(true);
     try {
       const savedId = await rpc<string>("save_expense", {
         p_trip: trip.id, p_expense_id: expense?.id ?? null, p_description: description, p_amount_cents: totalCents,
-        p_category: category, p_expense_date: date, p_notes: notes, p_split_type: splitType,
-        p_payers: computed.payers, p_participants: computed.participants, p_client_request_id: expense ? null : requestId,
+        p_category: category, p_expense_date: date, p_notes: notes, p_split_type: itemized && pool.length ? "equal" : splitType,
+        p_payers: computed.payers, p_participants: participants, p_client_request_id: expense ? null : requestId,
       });
       const id = savedId || expense?.id;
       if (id && (foreign || expense?.original_currency)) {
@@ -129,6 +135,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
           p_rate: foreign ? rateNum : null, p_source: foreign ? (rateInfo?.startsWith("ECB") ? `${rateInfo} (Frankfurter)` : "Entered by hand") : null,
         });
       }
+      if (id && itemized && pool.length) await rpc("recompute_expense_items", { p_expense: id });
       let receiptProblem: string | null = null;
       if (id && (receipt || dropReceipt)) {
         try {
@@ -217,6 +224,12 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
           )}
         </div>
 
+        {expense?.itemized ? (
+          <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+            <b>Split by items.</b> Shares come from the items each person tapped, with tax and tip shared in proportion.
+            Change the items from the expense's details.
+          </div>
+        ) : (
         <div className="rounded-2xl bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-bold">Split between</span>
@@ -260,6 +273,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
             )}
           </div>
         </div>
+        )}
 
         <div>
           <label className="label" htmlFor="notes">Notes <span className="font-normal text-slate-400">(optional)</span></label>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Camera, ChevronDown, Download, HandCoins, MessageCircle, Pencil, Plus, Receipt, Search, Send, Trash2 } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
+import { ReceiptItems } from "@/components/ReceiptItems";
 import PaymentDialog, { type PaymentDialogState } from "@/components/PaymentDialogs";
 import { errorMessage, rpc } from "@/lib/supabase";
 import { receiptUrl } from "@/lib/receipts";
@@ -144,6 +145,8 @@ export default function Expenses() {
                         {e.fx_source && <span className="text-slate-400"> · {e.fx_source}</span>}
                       </p>
                     )}
+                    <ReceiptItems trip={trip} expense={e} items={t.items} claims={t.claims} members={members} me={me}
+                      canModify={canModify} canWrite={canWrite && !e.deleted_at} onChanged={() => t.reload()} />
                     {e.receipt_path && <ReceiptThumb path={e.receipt_path} />}
                     <Comments expenseId={e.id} canWrite={canWrite && !e.deleted_at} />
                     <p className="mt-3 text-xs text-slate-400">
