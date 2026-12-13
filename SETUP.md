@@ -71,7 +71,8 @@ npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 npx supabase functions deploy assistant
 ```
 
-Until this is done, the AI Assistant page shows a clear "not connected" message instead of fake answers.
+The Assistant page no longer needs this: it reads plain-English expenses with fixed rules in the browser.
+An AI model could be added later for free-form questions.
 
 ## Database updates
 
@@ -79,14 +80,17 @@ If you already ran `setup.sql`, run `supabase/update-2026-12-12.sql` once in Sup
 It adds places to stay, the itinerary, the packing list, polls, receipt photos (a private `receipts` bucket),
 the currency converter, payment app links, the budget tracker, the shared photo album (a private `trip-photos` bucket)
 the trip map, trip notes and expense comments. It already includes the earlier 2026-12-11 update, so it is the only file you need.
-Then run `supabase/update-2026-12-13.sql` (visitor counts for Admin → Usage).
-Both are safe to run more than once. Until they run, those parts of the site show "isn't switched on yet" instead of breaking.
+Then run `supabase/update-2026-12-13.sql` (visitor counts for Admin → Usage) and
+`supabase/update-2026-12-14.sql` (split by receipt items, plan costs that become expenses, and nudges).
+`update-2026-12-12.sql` is regenerated to include all of these, so a database that has run none of them can run just that one.
+All are safe to run more than once. Until they run, those parts of the site show "isn't switched on yet" instead of breaking.
 
 ## What is intentionally not connected
 
 | Feature | Status | What it needs |
 |---|---|---|
 | Card / Apple Pay / Google Pay payments | Not connected (no Stripe account) | A payment provider account (e.g. Stripe Connect). Today members pay each other outside the app and the **recipient confirms** the payment in TripSplit. |
+| Push notifications to the phone's lock screen | Not connected | Web Push keys (VAPID) and a small server function to send them. The app is installable and shows in-app notifications and nudges today. |
 | Paid subscriptions checkout | Not connected | Same payment provider. Plans and features are already configurable in Admin → Plans, and admins can grant Premium in Admin → Users. |
 | Email / push notifications | In-app only | An email provider (e.g. Resend) or push service. In-app notifications are real-time. |
 | Hotels, restaurants, AI itinerary | Not connected | A hotel booking API (Booking.com Demand, Expedia Rapid, Amadeus), a places API (Google Places, Yelp). The Plan tab says so and links to real search sites; it never shows invented inventory. |
