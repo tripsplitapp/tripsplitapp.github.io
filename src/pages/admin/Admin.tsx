@@ -5,6 +5,7 @@ import { formatMoney } from "@shared/money.ts";
 import { useAuth } from "@/lib/auth";
 import { errorMessage, rpc, supabase } from "@/lib/supabase";
 import type { Plan, Trip } from "@/lib/types";
+import Usage from "./Usage";
 import { ErrorBox, formatDate, Notice, PageHeader, PageLoader, Spinner, Stat, timeAgo, useToast } from "@/components/ui";
 
 export function AdminLogin() {
@@ -43,7 +44,7 @@ export function AdminLogin() {
   );
 }
 
-type Tab = "overview" | "trips" | "users" | "plans" | "settings" | "errors" | "messages";
+type Tab = "overview" | "usage" | "trips" | "users" | "plans" | "settings" | "errors" | "messages";
 interface AdminUser { id: string; email: string | null; display_name: string | null; is_anonymous: boolean; created_at: string; suspended_at: string | null; trip_count: number; plan_id: string; is_admin: boolean }
 
 export default function AdminDashboard() {
@@ -54,7 +55,7 @@ export default function AdminDashboard() {
   if (loading || !checked) return <PageLoader />;
   if (!user || !isAdmin) return <Navigate to="/admin/login" replace />;
 
-  const tabs: [Tab, string][] = [["overview", "Overview"], ["trips", "Trip approvals"], ["users", "Users"], ["plans", "Plans"], ["settings", "Settings"], ["errors", "Errors"], ["messages", "Messages"]];
+  const tabs: [Tab, string][] = [["overview", "Overview"], ["usage", "Usage"], ["trips", "Trip approvals"], ["users", "Users"], ["plans", "Plans"], ["settings", "Settings"], ["errors", "Errors"], ["messages", "Messages"]];
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <PageHeader title="Admin dashboard" subtitle="Private. Every action here is re-checked by the database." />
@@ -64,6 +65,7 @@ export default function AdminDashboard() {
         ))}
       </div>
       {tab === "overview" && <Overview />}
+      {tab === "usage" && <Usage />}
       {tab === "trips" && <Trips />}
       {tab === "users" && <Users />}
       {tab === "plans" && <Plans />}

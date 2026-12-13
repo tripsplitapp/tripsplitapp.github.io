@@ -252,4 +252,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select public.delete_expense_comment((select v::uuid from ctx where k='cmt'));
 select public.delete_trip_note((select v::uuid from ctx where k='note'));
 select 'cleaned up' t, (select count(*) from trip_notes) + (select count(*) from expense_comments);
+-- Usage counts
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.log_visit('11111111-1111-1111-1111-111111111111', '/trips/25d175d7-8789-4967-8ca4-944405e8cb47/expenses?x=1');
+select public.log_visit('11111111-1111-1111-1111-111111111111', '/join/ABCD');
+select public.log_visit('22222222-2222-2222-2222-222222222222', '/<script>');
+select pg_temp.expect_error($$select public.admin_usage(30)$$, 'Administrator');
+select pg_temp.expect_error($$select count(*) from public.site_visitors$$, 'permission denied');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select 'usage' t, u->>'visitors_today' visitors, u->>'page_views_today' views, u->'top_pages' pages, json_array_length(u->'daily') days
+from (select public.admin_usage(30)::json u) x;
 reset role;

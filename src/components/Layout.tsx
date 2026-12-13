@@ -4,6 +4,7 @@ import { Bell, Menu, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { isConfigured, supabase } from "@/lib/supabase";
 import type { Notification } from "@/lib/types";
+import { logVisit } from "@/lib/visits";
 import { timeAgo } from "./ui";
 
 export function Logo({ light }: { light?: boolean }) {
@@ -93,7 +94,7 @@ export default function Layout() {
   const { user, isAdmin } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  useEffect(() => { setMobileOpen(false); window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { setMobileOpen(false); window.scrollTo(0, 0); logVisit(location.pathname); }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen flex-col">

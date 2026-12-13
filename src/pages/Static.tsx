@@ -75,6 +75,8 @@ export function Privacy() {
       <p>We collect only what's needed to run TripSplit.</p>
       <h2>What we store</h2>
       <p>Trip details, member names, expenses, payment records and notifications you create; your email if you create an account; and basic technical logs used to keep the service secure and fix errors.</p>
+      <h2>Usage counts</h2>
+      <p>To know how many people use TripSplit, each browser gets a random visitor number stored on your device, and we count which pages are opened each day. We don't store IP addresses or use third-party trackers, and nothing is counted if your browser sends "Do Not Track".</p>
       <h2>Who can see it</h2>
       <p>A trip's financial records are visible only to its approved members. This is enforced by database security rules, not just by the app. A 4-letter invite code reveals only a trip's name, destination, dates and the names of people who haven't joined yet.</p>
       <h2>AI assistant</h2>

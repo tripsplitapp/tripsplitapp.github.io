@@ -79,7 +79,8 @@ If you already ran `setup.sql`, run `supabase/update-2026-12-12.sql` once in Sup
 It adds places to stay, the itinerary, the packing list, polls, receipt photos (a private `receipts` bucket),
 the currency converter, payment app links, the budget tracker, the shared photo album (a private `trip-photos` bucket)
 the trip map, trip notes and expense comments. It already includes the earlier 2026-12-11 update, so it is the only file you need.
-It is safe to run more than once. Until it runs, those parts of the site show "isn't switched on yet" instead of breaking.
+Then run `supabase/update-2026-12-13.sql` (visitor counts for Admin → Usage).
+Both are safe to run more than once. Until they run, those parts of the site show "isn't switched on yet" instead of breaking.
 
 ## What is intentionally not connected
 
