@@ -115,9 +115,9 @@ export default function Home() {
         <div className="overflow-hidden rounded-3xl bg-ink text-white shadow-lift">
           <div className="grid md:grid-cols-2">
             <div className="p-8 sm:p-12">
-              <span className="chip bg-mint/20 text-mint"><Sparkles size={12} /> AI expense assistant</span>
+              <span className="chip bg-mint/20 text-mint"><Sparkles size={12} /> Expense assistant</span>
               <h2 className="mt-4 text-3xl font-extrabold">Just say what happened.</h2>
-              <p className="mt-3 text-slate-300">Type it like you'd text a friend. The assistant understands people, trips, amounts and dates, prepares the expense, and asks you to confirm before anything is saved.</p>
+              <p className="mt-3 text-slate-300">Type it like you'd text a friend. “John owes me 10 bucks” or “Sarah paid $150 for the hotel split 5 ways”. The assistant picks out the people, amount and split, then asks you to confirm before anything is saved.</p>
               <Link to="/assistant" className="btn-green mt-6">Try the assistant <ArrowRight size={16} /></Link>
             </div>
             <div className="space-y-3 bg-white/5 p-8 sm:p-12">

@@ -87,7 +87,7 @@ const NAV = [
   { to: "/trips/new", label: "Create Trip" },
   { to: "/join", label: "Join Trip" },
   { to: "/stays", label: "Find Stays" },
-  { to: "/assistant", label: "AI Assistant" },
+  { to: "/assistant", label: "Assistant" },
 ];
 
 export default function Layout() {
@@ -151,7 +151,7 @@ export function Footer() {
             <li><Link to="/trips/new" className="hover:text-brand">Create a trip</Link></li>
             <li><Link to="/join" className="hover:text-brand">Join a trip</Link></li>
             <li><Link to="/stays" className="hover:text-brand">Find hotels &amp; resorts</Link></li>
-            <li><Link to="/assistant" className="hover:text-brand">AI assistant</Link></li>
+            <li><Link to="/assistant" className="hover:text-brand">Assistant</Link></li>
             <li><Link to="/pricing" className="hover:text-brand">Plans</Link></li>
           </ul>
         </div>

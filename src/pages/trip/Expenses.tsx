@@ -3,6 +3,7 @@ import { Camera, ChevronDown, Download, HandCoins, MessageCircle, Pencil, Plus, 
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
 import { ReceiptItems } from "@/components/ReceiptItems";
+import QuickAdd from "@/components/QuickAdd";
 import PaymentDialog, { type PaymentDialogState } from "@/components/PaymentDialogs";
 import { errorMessage, rpc } from "@/lib/supabase";
 import { receiptUrl } from "@/lib/receipts";
@@ -55,6 +56,8 @@ export default function Expenses() {
           {expenses.length > 0 && <button className="btn-secondary" title="Download a spreadsheet of every expense" onClick={() => download(csvFilename(trip), expensesCsv(trip, expenses, memberName, categoryLabel), "text/csv;charset=utf-8")}><Download size={16} /> Export</button>}
           {canWrite && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add expense</button>}
         </>} />
+
+      {canWrite && <QuickAdd t={t} compact />}
 
       <div className="card mb-5 grid gap-3 p-4 sm:grid-cols-4">
         <div className="relative sm:col-span-2">

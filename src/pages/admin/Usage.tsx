@@ -15,7 +15,7 @@ interface UsageData {
 
 const PAGE_NAMES: Record<string, string> = {
   "/": "Home page", "/trips": "My trips", "/trips/new": "Create trip", "/join": "Join trip", "/join/:code": "Join with a code",
-  "/stays": "Find stays", "/assistant": "AI assistant", "/pricing": "Plans", "/settings": "Settings / sign in",
+  "/stays": "Find stays", "/assistant": "Assistant", "/pricing": "Plans", "/settings": "Settings / sign in",
   "/trips/:id": "Trip dashboard", "/trips/:id/expenses": "Trip expenses", "/trips/:id/payments": "Trip payments",
   "/trips/:id/members": "Trip members", "/trips/:id/analytics": "Trip budget & stats", "/trips/:id/plan": "Trip plan",
   "/privacy": "Privacy", "/terms": "Terms", "/contact": "Contact",

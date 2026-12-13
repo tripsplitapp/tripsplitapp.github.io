@@ -61,7 +61,7 @@ export function Terms() {
       <p>You're responsible for the accuracy of the expenses and payments you record. Trip organizers can approve or remove members and edit or delete expenses in their trips.</p>
       <h2>Acceptable use</h2>
       <p>Don't use TripSplit for unlawful purposes, to harass others, or to try to access trips you weren't invited to. We may suspend accounts that abuse the service.</p>
-      <h2>AI assistant</h2>
+      <h2>Assistant</h2>
       <p>The assistant can misunderstand requests. It only prepares changes; nothing is saved until you review and confirm it.</p>
       <h2>No warranty</h2>
       <p>TripSplit is provided "as is". To the extent permitted by law we're not liable for losses arising from its use, including disputes between trip members.</p>
@@ -79,8 +79,8 @@ export function Privacy() {
       <p>To know how many people use TripSplit, each browser gets a random visitor number stored on your device, and we count which pages are opened each day. We don't store IP addresses or use third-party trackers, and nothing is counted if your browser sends "Do Not Track".</p>
       <h2>Who can see it</h2>
       <p>A trip's financial records are visible only to its approved members. This is enforced by database security rules, not just by the app. A 4-letter invite code reveals only a trip's name, destination, dates and the names of people who haven't joined yet.</p>
-      <h2>AI assistant</h2>
-      <p>When you use the assistant, your message and the relevant trip details are sent to our AI provider (Anthropic) to generate a response.</p>
+      <h2>Assistant</h2>
+      <p>The assistant reads what you type with fixed rules that run in your browser. Your messages aren't sent to an AI provider or stored; only the expenses you confirm are saved.</p>
       <h2>Your choices</h2>
       <p>You can leave trips, change your name, and contact us to delete your account and data.</p>
     </Legal>
