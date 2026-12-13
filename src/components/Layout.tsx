@@ -103,7 +103,7 @@ export default function Layout() {
           The backend isn't configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (see SETUP.md).
         </div>
       )}
-      <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/85 backdrop-blur">
+      <header className="print:hidden sticky top-0 z-40 border-b border-slate-100 bg-white/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex">
@@ -139,7 +139,7 @@ export default function Layout() {
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
+    <footer className="print:hidden mt-16 border-t border-slate-200 bg-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
         <div className="sm:col-span-2 md:col-span-1">
           <Logo />

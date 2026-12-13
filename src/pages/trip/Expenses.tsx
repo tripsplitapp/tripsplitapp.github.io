@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, ChevronDown, Download, HandCoins, MessageCircle, Pencil, Plus, Receipt, Search, Send, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Camera, ChevronDown, Download, FileText, HandCoins, MessageCircle, Pencil, Plus, Receipt, Search, Send, Trash2 } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
 import { ReceiptItems } from "@/components/ReceiptItems";
@@ -54,6 +55,7 @@ export default function Expenses() {
       <PageHeader title="Expenses" subtitle={`${list.length} shown · ${formatMoney(total, trip.currency)}`}
         actions={<>
           {expenses.length > 0 && <button className="btn-secondary" title="Download a spreadsheet of every expense" onClick={() => download(csvFilename(trip), expensesCsv(trip, expenses, memberName, categoryLabel), "text/csv;charset=utf-8")}><Download size={16} /> Export</button>}
+          {expenses.length > 0 && <Link className="btn-secondary" to="report" title="A printable summary you can save as a PDF"><FileText size={16} /> Report</Link>}
           {canWrite && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add expense</button>}
         </>} />
 

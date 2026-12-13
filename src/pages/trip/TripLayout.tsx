@@ -37,7 +37,7 @@ export default function TripLayout() {
 
   return (
     <div>
-      <div className="relative h-44 sm:h-56">
+      <div className="relative h-44 sm:h-56 print:hidden">
         <TripCover trip={trip} className="h-full w-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/30 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-6xl px-4 pb-5 text-white">
@@ -51,7 +51,7 @@ export default function TripLayout() {
           </div>
         </div>
       </div>
-      <div className="sticky top-16 z-30 border-b border-slate-100 bg-white/90 backdrop-blur">
+      <div className="sticky top-16 z-30 print:hidden border-b border-slate-100 bg-white/90 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
           {TABS.map((t) => (
             <NavLink key={t.label} to={t.to} end={t.end}
@@ -64,7 +64,7 @@ export default function TripLayout() {
           ))}
         </nav>
       </div>
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-8 print:p-0">
         {trip.status === "pending_approval" && <div className="mb-6"><Notice tone="warn"><Clock size={14} className="mr-1 inline" /> This trip is waiting for approval from the TripSplit team. You can invite people and add expenses once it's approved.</Notice></div>}
         {trip.status === "rejected" && <div className="mb-6"><ErrorBox message="This trip was not approved." /></div>}
         {trip.status === "archived" && <div className="mb-6"><Notice>This trip is archived and read-only. Organizers can restore it from the Members page.</Notice></div>}
