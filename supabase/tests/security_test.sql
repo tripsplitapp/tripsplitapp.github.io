@@ -284,4 +284,24 @@ select 'final shares' t, sum(share_cents) = (select amount_cents from expenses w
   from expense_participants where expense_id = (select v::uuid from ctx where k='rexp');
 select public.set_expense_items((select v::uuid from ctx where k='rexp'), '[]', null);
 select 'itemized off' t, itemized from expenses where id = (select v::uuid from ctx where k='rexp');
+-- Plan costs and linking a plan to an expense
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into ctx select 'plan', public.save_itinerary_item((select trip from ids), null, (select start_date from trips where id = (select trip from ids)), null, 'Boat tour', null, null)::text;
+select public.set_itinerary_cost((select v::uuid from ctx where k='plan'), 12000);
+select 'plan cost' t, cost_cents from itinerary_items where id = (select v::uuid from ctx where k='plan');
+select pg_temp.expect_error($$select public.set_itinerary_cost((select v::uuid from ctx where k='plan'), -5)$$, 'greater than zero');
+select pg_temp.expect_error($$select public.link_itinerary_expense((select v::uuid from ctx where k='plan'), (select v::uuid from ctx where k='rexp'))$$, 'person who added the expense');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.expect_error($$select public.set_itinerary_cost((select v::uuid from ctx where k='plan'), 100)$$, 'person who added it');
+select public.link_itinerary_expense((select v::uuid from ctx where k='plan'), (select v::uuid from ctx where k='rexp'));
+select 'plan linked' t, expense_id is not null from itinerary_items where id = (select v::uuid from ctx where k='plan');
+-- Nudges
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.expect_error($$select public.nudge_debtors((select trip from ids))$$, 'Not allowed');
+select pg_temp.expect_error($$select public._trip_balances((select trip from ids))$$, 'permission denied');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select 'nudge' t, public.nudge_debtors((select trip from ids));
+select pg_temp.expect_error($$select public.nudge_debtors((select trip from ids))$$, 'last 24 hours');
+select 'nudge logged' t, count(*) from trip_nudges;
 reset role;
+select 'balances sum to zero' t, sum(balance_cents) from public._trip_balances((select trip from ids));

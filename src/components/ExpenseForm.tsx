@@ -16,6 +16,9 @@ interface Props {
   me: Member | null;
   expense?: Expense | null;    // editing when provided
   onSaved?: () => void;
+  /** Starting values for a new expense (e.g. from an itinerary plan). */
+  prefill?: { description?: string; amount_cents?: number | null; date?: string; category?: string };
+  onSavedId?: (id: string) => void;
 }
 
 const centsToInput = (c: number) => (c / 100).toFixed(2);
@@ -26,17 +29,17 @@ export default function ExpenseForm(props: Props) {
   return <ExpenseFormInner key={props.expense?.id ?? "new"} {...props} />;
 }
 
-function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Props) {
+function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefill, onSavedId }: Props) {
   const toast = useToast();
   const [requestId] = useState(() => crypto.randomUUID());
-  const [description, setDescription] = useState(expense?.description ?? "");
+  const [description, setDescription] = useState(expense?.description ?? prefill?.description ?? "");
   const [currency, setCurrency] = useState(expense?.original_currency ?? trip.currency);
-  const [amount, setAmount] = useState(expense ? centsToInput(expense.original_amount_cents ?? expense.amount_cents) : "");
+  const [amount, setAmount] = useState(expense ? centsToInput(expense.original_amount_cents ?? expense.amount_cents) : prefill?.amount_cents ? centsToInput(prefill.amount_cents) : "");
   const [rate, setRate] = useState(expense?.fx_rate ? String(Number(expense.fx_rate)) : "");
   const [rateInfo, setRateInfo] = useState<string | null>(expense?.fx_source ?? null);
   const [rateBusy, setRateBusy] = useState(false);
-  const [date, setDate] = useState(expense?.expense_date ?? todayISO());
-  const [category, setCategory] = useState(expense?.category ?? "food");
+  const [date, setDate] = useState(expense?.expense_date ?? prefill?.date ?? todayISO());
+  const [category, setCategory] = useState(expense?.category ?? prefill?.category ?? "food");
   const [notes, setNotes] = useState(expense?.notes ?? "");
   const [splitType, setSplitType] = useState<SplitType>(expense?.split_type ?? "equal");
   // "Nights" is a way of filling in custom amounts: shares follow how many nights each person stayed.
@@ -157,6 +160,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
       }
       if (receiptProblem) toast(`Expense saved, but the receipt didn't upload: ${receiptProblem}`, "error");
       else toast(expense ? "Expense updated" : "Expense added");
+      if (id) { try { onSavedId?.(id); } catch { /* best effort */ } }
       onSaved?.();
       onClose();
     } catch (err) {

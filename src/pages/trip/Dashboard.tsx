@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Copy, History, Link2, PartyPopper, Plus, Receipt, Share2 } from "lucide-react";
+import { ArrowRight, BellRing, Copy, History, Link2, PartyPopper, Plus, Receipt, Share2 } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
-import { Avatar, EmptyState, formatDate, Modal, Notice, Stat, timeAgo, useToast } from "@/components/ui";
+import { errorMessage, rpc } from "@/lib/supabase";
+import { Avatar, EmptyState, formatDate, Modal, Notice, Spinner, Stat, timeAgo, useToast } from "@/components/ui";
 import { WeatherCard } from "@/components/WeatherCard";
 import { QrCode } from "@/components/QrCode";
 import { QrCode as QrCodeIcon } from "lucide-react";
@@ -60,12 +61,21 @@ export default function Dashboard() {
   const [params] = useSearchParams();
   const [adding, setAdding] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [nudging, setNudging] = useState(false);
   if (!trip) return null;
 
   const total = expenses.reduce((a, e) => a + e.amount_cents, 0);
   const myBalance = me ? balances.get(me.id) ?? 0 : 0;
   const myShare = me ? expenses.reduce((a, e) => a + (e.participants.find((p) => p.member_id === me.id)?.share_cents ?? 0), 0) : 0;
   const canEdit = trip.status === "active" && !!me;
+  const canNudge = canEdit && debts.some((d) => d.from !== me?.id) && (t.isOrganizer || myBalance > 0);
+  const nudge = async () => {
+    setNudging(true);
+    try {
+      const r = await rpc<{ notified: number; not_signed_up: number }>("nudge_debtors", { p_trip: trip.id });
+      toast(r.notified ? `Nudged ${r.notified} ${r.notified === 1 ? "person" : "people"} in the app${r.not_signed_up ? `. ${r.not_signed_up} haven't joined yet, so remind them yourself.` : "."}` : "Nobody who owes has joined the app yet, so remind them yourself.");
+    } catch (e) { toast(errorMessage(e), "error"); } finally { setNudging(false); }
+  };
   const joinUrl = `${window.location.origin}${import.meta.env.BASE_URL}join/${trip.invite_code}`;
 
   const copy = async (text: string, label: string) => {
@@ -139,6 +149,12 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
+            )}
+            {canNudge && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <p className="text-xs text-slate-500">Send everyone who still owes a friendly reminder in the app. Once a day per trip.</p>
+                <button className="btn-secondary py-2 text-sm" disabled={nudging} onClick={() => void nudge()}>{nudging ? <Spinner /> : <BellRing size={15} />} Nudge everyone who owes</button>
+              </div>
             )}
           </section>
 

@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { CalendarDays, CalendarPlus, Clock, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Clock, MapPin, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import { formatMoney, parseMoneyToCents } from "@shared/money.ts";
+import ExpenseForm from "@/components/ExpenseForm";
+import { guessCategory } from "@/lib/quickAdd";
 import { EmptyState, ErrorBox, formatDate, Modal, Spinner, useToast } from "@/components/ui";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { ItineraryItem, Trip } from "@/lib/types";
@@ -62,10 +65,12 @@ export function CountdownBanner({ trip }: { trip: Trip }) {
 }
 
 export function Itinerary() {
-  const { trip, itinerary, me, isOrganizer, memberName, reload } = useTripContext();
+  const { trip, itinerary, me, members, expenses, isOrganizer, memberName, reload } = useTripContext();
   const toast = useToast();
   const [editing, setEditing] = useState<Partial<ItineraryItem> | null>(null);
+  const [toExpense, setToExpense] = useState<ItineraryItem | null>(null);
   if (!trip) return null;
+  const canWrite = trip.status === "active" && !!me;
   const days = tripDays(trip);
   const today = todayIso();
   const outside = itinerary.filter((i) => !days.includes(i.day));
@@ -85,6 +90,14 @@ export function Itinerary() {
           {i.location && <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin size={11} />
             <a className="hover:underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${i.location} ${trip.destination}`)}`}>{i.location}</a></div>}
           {i.notes && <p className="mt-1 text-sm text-slate-600">{i.notes}</p>}
+          {(i.cost_cents || i.expense_id) ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              {i.cost_cents ? <span className="chip bg-amber-50 text-amber-700">About {formatMoney(i.cost_cents, trip.currency)}</span> : null}
+              {i.expense_id && expenses.some((e) => e.id === i.expense_id)
+                ? <span className="chip bg-emerald-50 text-emerald-700"><Check size={11} /> Added as an expense</span>
+                : canWrite && <button className="font-semibold text-brand hover:underline" onClick={() => setToExpense(i)}><Receipt size={11} className="inline" /> Add as expense</button>}
+            </div>
+          ) : null}
           <div className="mt-1 text-[11px] text-slate-400">Added by {memberName(i.created_by_member)}</div>
         </div>
         {canEdit && (
@@ -139,6 +152,11 @@ export function Itinerary() {
         )}
       </ol>
 
+      {toExpense && (
+        <ExpenseForm open trip={trip} members={members} me={me} onClose={() => setToExpense(null)} onSaved={() => void reload()}
+          prefill={{ description: toExpense.title, amount_cents: toExpense.cost_cents, date: toExpense.day, category: guessCategory(`${toExpense.title} ${toExpense.notes ?? ""}`) }}
+          onSavedId={(id) => { void rpc("link_itinerary_expense", { p_item: toExpense.id, p_expense: id }).then(() => reload()).catch(() => undefined); }} />
+      )}
       {editing && <ItineraryForm item={editing} trip={trip} days={days} onClose={() => setEditing(null)} onSaved={() => void reload()} />}
     </section>
   );
@@ -153,18 +171,26 @@ function ItineraryForm({ item, trip, days, onClose, onSaved }: {
   const [title, setTitle] = useState(item.title ?? "");
   const [location, setLocation] = useState(item.location ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
+  const [cost, setCost] = useState(item.cost_cents ? (item.cost_cents / 100).toFixed(2) : "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setErr("Add a title.");
+    const costCents = cost.trim() ? parseMoneyToCents(cost) : null;
+    if (cost.trim() && !(costCents && costCents > 0)) return setErr("Enter the cost as a number, like 45 or 45.50.");
     setBusy(true); setErr(null);
     try {
-      await rpc("save_itinerary_item", {
+      const id = await rpc<string>("save_itinerary_item", {
         p_trip: trip.id, p_item: item.id ?? null, p_day: day, p_start_time: time || null,
         p_title: title, p_location: location || null, p_notes: notes || null,
       });
+      const savedId = id || item.id;
+      if (savedId && (costCents ?? null) !== (item.cost_cents ?? null)) {
+        try { await rpc("set_itinerary_cost", { p_item: savedId, p_cost_cents: costCents }); }
+        catch (ce) { toast(`Saved, but the cost wasn't: ${errorMessage(ce)}`, "error"); }
+      }
       toast(item.id ? "Plan updated" : "Added to the plan");
       onSaved(); onClose();
     } catch (e2) { setErr(errorMessage(e2)); } finally { setBusy(false); }
@@ -193,6 +219,11 @@ function ItineraryForm({ item, trip, days, onClose, onSaved }: {
         <div>
           <label className="label" htmlFor="it-loc">Where <span className="font-normal text-slate-400">(optional)</span></label>
           <input id="it-loc" className="input" maxLength={200} placeholder="Joe's Stone Crab" value={location} onChange={(e) => setLocation(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="it-cost">Cost <span className="font-normal text-slate-400">(optional, {trip.currency})</span></label>
+          <input id="it-cost" className="input" inputMode="decimal" placeholder="0.00" value={cost} onChange={(e) => setCost(e.target.value)} />
+          <p className="mt-1 text-xs text-slate-500">Planned costs show on the plan. When it's paid, tap “Add as expense” to split it.</p>
         </div>
         <div>
           <label className="label" htmlFor="it-notes">Notes <span className="font-normal text-slate-400">(optional)</span></label>

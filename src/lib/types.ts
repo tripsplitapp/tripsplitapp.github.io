@@ -50,6 +50,7 @@ export interface StayVote { stay_id: string; trip_id: string; member_id: string 
 export interface ItineraryItem {
   id: string; trip_id: string; day: string; start_time: string | null; title: string; location: string | null;
   notes: string | null; created_by_member: string; created_at: string;
+  cost_cents?: number | null; expense_id?: string | null;
 }
 export type PackingCategory = "clothes" | "toiletries" | "gear" | "documents" | "food" | "tech" | "other";
 export interface PackingItem {
