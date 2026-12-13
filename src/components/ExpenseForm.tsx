@@ -3,6 +3,7 @@ import { CATEGORIES, formatMoney, parseMoneyToCents, splitEqual, splitPercent, v
 import { errorMessage, reportError, rpc } from "@/lib/supabase";
 import { removeReceipt, uploadReceipt, validateReceipt } from "@/lib/receipts";
 import { convertCents, CURRENCIES, getRate } from "@/lib/fx";
+import { splitWeighted, tripNights } from "@/lib/split";
 import { Camera, X } from "lucide-react";
 import type { Expense, Member, Trip } from "@/lib/types";
 import { ErrorBox, Modal, Spinner, todayISO, useToast } from "./ui";
@@ -38,6 +39,10 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
   const [category, setCategory] = useState(expense?.category ?? "food");
   const [notes, setNotes] = useState(expense?.notes ?? "");
   const [splitType, setSplitType] = useState<SplitType>(expense?.split_type ?? "equal");
+  // "Nights" is a way of filling in custom amounts: shares follow how many nights each person stayed.
+  const [byNights, setByNights] = useState(false);
+  const fullNights = tripNights(trip.start_date, trip.end_date);
+  const [nights, setNights] = useState<Record<string, string>>({});
   const [multiPay, setMultiPay] = useState((expense?.payers.length ?? 1) > 1);
   const [singlePayer, setSinglePayer] = useState(expense?.payers[0]?.member_id ?? me?.id ?? members[0]?.id ?? "");
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>(
@@ -70,6 +75,13 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
       if (splitType === "equal" && includedMembers.length) {
         const shares = splitEqual(totalCents, includedMembers.length);
         participants = includedMembers.map((m, i) => ({ member_id: m.id, share_cents: shares[i], percent: null }));
+      } else if (splitType === "exact" && byNights && includedMembers.length) {
+        const w = includedMembers.map((m) => { const v = (nights[m.id] ?? String(fullNights)).trim(); return /^\d{1,3}$/.test(v) ? parseInt(v, 10) : -1; });
+        if (w.some((x) => x < 0)) splitError = "Enter the number of nights for each person (0 or more).";
+        else {
+          const shares = splitWeighted(totalCents, w);
+          participants = includedMembers.map((m, i) => ({ member_id: m.id, share_cents: shares[i], percent: null }));
+        }
       } else if (splitType === "exact") {
         participants = includedMembers.map((m) => ({ member_id: m.id, share_cents: parseMoneyToCents(exact[m.id] ?? "") ?? -1, percent: null }));
       } else if (splitType === "percent" && includedMembers.length) {
@@ -84,7 +96,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
     } catch (e) { splitError = errorMessage(e); }
     const problems = splitError ? [splitError] : validateExpense(totalCents, splitType, payers, participants);
     return { payers, participants, problems };
-  }, [multiPay, members, payerAmounts, singlePayer, totalCents, splitType, includedMembers, exact, percent]);
+  }, [multiPay, members, payerAmounts, singlePayer, totalCents, splitType, includedMembers, exact, percent, byNights, nights, fullNights]);
 
   useEffect(() => {
     if (!foreign) { setRateInfo(null); return; }
@@ -153,7 +165,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
     } finally { setBusy(false); }
   };
 
-  const assigned = splitType === "exact" ? includedMembers.reduce((a, m) => a + (parseMoneyToCents(exact[m.id] ?? "") ?? 0), 0) : 0;
+  const assigned = splitType === "exact" && !byNights ? includedMembers.reduce((a, m) => a + (parseMoneyToCents(exact[m.id] ?? "") ?? 0), 0) : 0;
   const paidAssigned = multiPay ? members.reduce((a, m) => a + (parseMoneyToCents(payerAmounts[m.id] ?? "") ?? 0), 0) : 0;
 
   return (
@@ -234,12 +246,16 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-bold">Split between</span>
             <div className="flex rounded-xl bg-white p-1 shadow-sm">
-              {(["equal", "exact", "percent"] as SplitType[]).map((t) => (
-                <button type="button" key={t} onClick={() => setSplitType(t)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize ${splitType === t ? "bg-brand text-white" : "text-slate-600"}`}>
-                  {t === "exact" ? "Custom" : t === "percent" ? "Percent" : "Equal"}
-                </button>
-              ))}
+              {(["equal", "nights", "exact", "percent"] as const).map((t) => {
+                const on = t === "nights" ? splitType === "exact" && byNights : t === "exact" ? splitType === "exact" && !byNights : splitType === t;
+                return (
+                  <button type="button" key={t} onClick={() => { setByNights(t === "nights"); setSplitType(t === "nights" ? "exact" : t); }}
+                    title={t === "nights" ? "Late arrivals pay less: shares follow how many nights each person stayed" : undefined}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize ${on ? "bg-brand text-white" : "text-slate-600"}`}>
+                    {t === "exact" ? "Custom" : t === "percent" ? "Percent" : t === "nights" ? "Nights" : "Equal"}
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="mt-3 space-y-2">
@@ -251,7 +267,13 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
                     <input type="checkbox" className="h-4 w-4 accent-brand" checked={included.has(m.id)} onChange={() => toggle(m.id)} />
                     {m.display_name}{m.id === me?.id ? " (you)" : ""}
                   </label>
-                  {included.has(m.id) && splitType === "exact" && (
+                  {included.has(m.id) && splitType === "exact" && byNights && (
+                    <div className="flex items-center gap-1">
+                      <input className="input w-16 text-right" inputMode="numeric" aria-label={`Nights for ${m.display_name}`} value={nights[m.id] ?? String(fullNights)} onChange={(e) => setNights((x) => ({ ...x, [m.id]: e.target.value }))} />
+                      <span className="text-sm text-slate-500">nights</span>
+                    </div>
+                  )}
+                  {included.has(m.id) && splitType === "exact" && !byNights && (
                     <input className="input w-32 text-right" inputMode="decimal" placeholder="0.00" value={exact[m.id] ?? ""} onChange={(e) => setExact((x) => ({ ...x, [m.id]: e.target.value }))} />
                   )}
                   {included.has(m.id) && splitType === "percent" && (
@@ -260,13 +282,16 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved }: Prop
                       <span className="text-sm text-slate-500">%</span>
                     </div>
                   )}
-                  {included.has(m.id) && share != null && share >= 0 && splitType !== "exact" && (
+                  {included.has(m.id) && share != null && share >= 0 && (splitType !== "exact" || byNights) && (
                     <span className="w-24 text-right text-sm font-semibold text-slate-700">{formatMoney(share, trip.currency)}</span>
                   )}
                 </div>
               );
             })}
-            {splitType === "exact" && (
+            {byNights && splitType === "exact" && (
+              <p className="text-xs text-slate-500">Everyone starts at the full trip ({fullNights} night{fullNights === 1 ? "" : "s"}). Lower it for anyone who arrived late or left early; their share drops to match. Saved as custom amounts.</p>
+            )}
+            {splitType === "exact" && !byNights && (
               <p className={`text-right text-xs font-semibold ${assigned === totalCents ? "text-emerald-600" : "text-amber-600"}`}>
                 {formatMoney(assigned, trip.currency)} of {formatMoney(totalCents, trip.currency)} assigned
               </p>
