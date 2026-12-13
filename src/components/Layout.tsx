@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { isConfigured, supabase } from "@/lib/supabase";
 import type { Notification } from "@/lib/types";
 import { logVisit } from "@/lib/visits";
+import { InstallApp } from "./InstallApp";
 import { timeAgo } from "./ui";
 
 export function Logo({ light }: { light?: boolean }) {
@@ -153,6 +154,7 @@ export function Footer() {
             <li><Link to="/stays" className="hover:text-brand">Find hotels &amp; resorts</Link></li>
             <li><Link to="/assistant" className="hover:text-brand">Assistant</Link></li>
             <li><Link to="/pricing" className="hover:text-brand">Plans</Link></li>
+            <li><InstallApp className="font-semibold text-brand hover:underline" /></li>
           </ul>
         </div>
         <div>

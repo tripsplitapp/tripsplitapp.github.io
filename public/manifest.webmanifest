@@ -1,0 +1,16 @@
+{
+  "name": "TripSplit",
+  "short_name": "TripSplit",
+  "description": "Don't Split Friends. Split Expenses. Group trip expenses, settled fairly.",
+  "id": "./",
+  "start_url": "./trips",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563EB",
+  "icons": [
+    { "src": "logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "logo-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

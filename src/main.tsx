@@ -7,6 +7,9 @@ import { PageLoader, ToastProvider } from "./components/ui";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import { reportError } from "./lib/supabase";
+import { setupPwa } from "./lib/pwa";
+
+setupPwa();
 
 const CreateTrip = lazy(() => import("./pages/CreateTrip"));
 const JoinTrip = lazy(() => import("./pages/JoinTrip"));
