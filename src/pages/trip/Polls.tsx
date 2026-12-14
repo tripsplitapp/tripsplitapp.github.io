@@ -147,10 +147,10 @@ function PollForm({ tripId, onClose, onSaved }: { tripId: string; onClose: () =>
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="label" htmlFor="poll-q">Question</label>
-          <input id="poll-q" className="input" maxLength={200} autoFocus placeholder="Where should we eat Friday?" value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <input id="poll-q" className="input" required maxLength={200} autoFocus placeholder="Where should we eat Friday?" value={question} onChange={(e) => setQuestion(e.target.value)} />
         </div>
         <div>
-          <div className="label flex items-center gap-1"><BarChart3 size={13} /> Choices</div>
+          <div className="label req flex items-center gap-1"><BarChart3 size={13} /> Choices</div>
           <div className="space-y-2">
             {options.map((o, i) => (
               <div key={i} className="flex gap-2">

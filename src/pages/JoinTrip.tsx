@@ -100,7 +100,7 @@ export default function JoinTrip() {
       <form className="card p-6" onSubmit={(e: FormEvent) => { e.preventDefault(); void lookup(); }}>
         <label className="label" htmlFor="code">Invite code</label>
         <div className="flex gap-2">
-          <input id="code" className="input text-center font-display text-2xl font-extrabold uppercase tracking-[0.5em]" maxLength={4} autoComplete="off" autoCapitalize="characters"
+          <input id="code" required className="input text-center font-display text-2xl font-extrabold uppercase tracking-[0.5em]" maxLength={4} autoComplete="off" autoCapitalize="characters"
             value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())} placeholder="ABCD" />
           <button className="btn-primary px-5" disabled={busy || code.length !== 4}>{busy && !preview ? <Spinner /> : "Find"}</button>
         </div>

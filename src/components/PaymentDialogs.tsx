@@ -85,7 +85,7 @@ function Inner({ state, onClose, trip, members, me, onDone }: {
         </div>
         <div>
           <label className="label" htmlFor="pm-amt">Amount ({trip.currency})</label>
-          <input id="pm-amt" className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+          <input id="pm-amt" className="input text-lg font-bold" required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
           {state.amountCents ? <p className="mt-1 text-xs text-slate-500">Suggested: {formatMoney(state.amountCents, trip.currency)}</p> : null}
         </div>
         {state.mode === "paid" && <PayApps member={others.find((m) => m.id === other)} cents={parseMoneyToCents(amount) ?? 0} trip={trip} label={state.expenseLabel} />}
