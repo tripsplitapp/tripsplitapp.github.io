@@ -9,7 +9,7 @@ import { useTripContext } from "./TripLayout";
 const BUCKET = "trip-photos";
 
 /** Signed links for private photos, refreshed when the list changes. */
-function useSignedUrls(paths: string[]) {
+export function useSignedUrls(paths: string[]) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const key = paths.join("|");
   useEffect(() => {

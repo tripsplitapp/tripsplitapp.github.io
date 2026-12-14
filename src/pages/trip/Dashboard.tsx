@@ -183,6 +183,13 @@ export default function Dashboard() {
         </div>
 
         <div className="space-y-6">
+          {(expenses.length > 0 || photos.length > 0) && (
+            <Link to="recap" className="card flex items-center gap-3 bg-gradient-to-r from-brand to-mint p-4 text-white transition hover:opacity-95">
+              <PartyPopper size={22} />
+              <div className="flex-1"><div className="font-bold">Trip recap</div><div className="text-xs opacity-90">The highlights, the numbers and your photos, ready to share</div></div>
+              <ArrowRight size={16} />
+            </Link>
+          )}
           {trip.status === "active" && (
             <section className="card p-5 sm:p-6">
               <h2 className="text-lg font-bold">Invite your group</h2>

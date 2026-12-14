@@ -23,6 +23,7 @@ const Payments = lazy(() => import("./pages/trip/Payments"));
 const Analytics = lazy(() => import("./pages/trip/Analytics"));
 const Plan = lazy(() => import("./pages/trip/Plan"));
 const Report = lazy(() => import("./pages/trip/Report"));
+const Recap = lazy(() => import("./pages/trip/Recap"));
 const Assistant = lazy(() => import("./pages/Assistant"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Login = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Login })));
@@ -60,6 +61,7 @@ createRoot(document.getElementById("root")!).render(
                   <Route path="analytics" element={<Analytics />} />
                   <Route path="plan" element={<Plan />} />
                   <Route path="expenses/report" element={<Report />} />
+                  <Route path="recap" element={<Recap />} />
                 </Route>
                 <Route path="join" element={<JoinTrip />} />
                 <Route path="join/:code" element={<JoinTrip />} />
