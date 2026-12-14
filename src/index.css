@@ -28,6 +28,11 @@ h1, h2, h3 { @apply font-display tracking-tight; }
 @utility btn-danger { @apply btn bg-white text-red-600 border border-red-200 hover:bg-red-50; }
 @utility input { @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10 placeholder:text-slate-400; }
 @utility label { @apply block text-sm font-medium text-slate-700 mb-1.5; }
+/* Required fields: any .label whose field is `required` gets a red asterisk automatically.
+   Use the .req class on a label for groups the browser can't check (e.g. "at least two choices"). */
+.label:has(+ :required, + * > :required)::after,
+.label.req::after { content: " *"; color: #dc2626; font-weight: 600; }
+
 @utility chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 
 .fade-in { animation: fade-in .25s ease-out both; }

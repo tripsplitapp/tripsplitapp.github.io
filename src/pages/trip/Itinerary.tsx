@@ -202,7 +202,7 @@ function ItineraryForm({ item, trip, days, onClose, onSaved }: {
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="label" htmlFor="it-title">What</label>
-          <input id="it-title" className="input" maxLength={200} autoFocus placeholder="Check in at the hotel" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id="it-title" className="input" required maxLength={200} autoFocus placeholder="Check in at the hotel" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

@@ -96,7 +96,7 @@ export default function Stays() {
           <label className="label" htmlFor="stay-q">Destination</label>
           <div className="relative">
             <MapPin size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input id="stay-q" className="input pl-9" placeholder="Miami Beach, Florida" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input id="stay-q" className="input pl-9" required placeholder="Miami Beach, Florida" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
         </div>
         <div className="sm:w-40">
