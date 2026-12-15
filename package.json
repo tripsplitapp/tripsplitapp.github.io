@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build && cp dist/index.html dist/404.html",
+    "build": "tsc -p . && vite build && cp dist/index.html dist/404.html && node scripts/static-routes.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:db": "./scripts/test-db.sh"

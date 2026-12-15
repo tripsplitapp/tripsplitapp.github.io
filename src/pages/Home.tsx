@@ -43,7 +43,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:py-32">
           <div className="max-w-2xl fade-in">
             <span className="chip bg-white/15 text-white backdrop-blur"><Sparkles size={12} /> Don't Split Friends. Split Expenses.</span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-white sm:text-6xl">Travel Together.<br />Split Smarter.</h1>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-white sm:text-6xl"><span className="mb-3 block text-lg font-bold tracking-wide text-mint sm:text-xl">Track My Buck</span>Travel Together.<br />Split Smarter.</h1>
             <p className="mt-5 max-w-xl text-lg text-slate-200">Plan group trips, track shared expenses, and manage everyone's balances in one place.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link to="/trips/new" className="btn-primary px-6 py-3.5 text-base">Create Trip <ArrowRight size={18} /></Link>
