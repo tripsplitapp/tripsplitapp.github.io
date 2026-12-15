@@ -21,6 +21,20 @@ export function payLinks(h: PayHandles, cents: number, currency: string, note: s
   return out;
 }
 
+/** Zelle has no web link that opens a payment: people send from their bank's app to an email or US phone. */
+export function cleanZelle(v: string) {
+  const t = v.trim();
+  return t.includes("@") ? t.toLowerCase() : t.replace(/[\s().-]/g, "");
+}
+export function zelleError(v: string): string | null {
+  if (!v) return null;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) || /^\+?1?\d{10}$/.test(v) ? null : "For Zelle, enter the email or US phone number your bank uses.";
+}
+export function formatZelle(v: string) {
+  const d = v.replace(/^\+?1?(?=\d{10}$)/, "");
+  return /^\d{10}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v;
+}
+
 /** Same cleanup the database does, so the form shows what will be saved. */
 export function cleanHandle(app: PayLink["app"], v: string) {
   const t = v.trim();

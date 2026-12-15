@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { cleanHandle, handleError, payLinks } from "@/lib/payLinks";
+import { cleanHandle, cleanZelle, formatZelle, handleError, payLinks, zelleError } from "@/lib/payLinks";
 import { BellRing, CheckCircle2, Copy, CircleDollarSign, HandCoins, Inbox, Send, XCircle } from "lucide-react";
 import { formatMoney } from "@shared/money.ts";
 import PaymentDialog, { type PaymentDialogState } from "@/components/PaymentDialogs";
@@ -43,7 +43,7 @@ export default function Payments() {
   async function copySettlePlan() {
     const lines = debts.map((d) => {
       const m = members.find((x) => x.id === d.to);
-      const apps = m ? [m.venmo && `Venmo @${m.venmo}`, m.cashapp && `Cash App $${m.cashapp}`, m.paypal && `paypal.me/${m.paypal}`].filter(Boolean) : [];
+      const apps = m ? [m.venmo && `Venmo @${m.venmo}`, m.cashapp && `Cash App $${m.cashapp}`, m.paypal && `paypal.me/${m.paypal}`, m.zelle && `Zelle ${formatZelle(m.zelle)}`].filter(Boolean) : [];
       return `• ${memberName(d.from)} pays ${memberName(d.to)} ${formatMoney(d.amount_cents, trip!.currency)}${apps.length ? ` (${apps.join(", ")})` : ""}`;
     });
     const text = `${trip!.name}: how to settle up\n${lines.join("\n")}\n\nAfter you pay, tap "I paid" in TripSplit so they can confirm it: ${location.origin}${location.pathname}`;
@@ -235,12 +235,12 @@ function PayHandlesCard() {
   const { trip, me, reload } = useTripContext();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState({ venmo: me?.venmo ?? "", cashapp: me?.cashapp ?? "", paypal: me?.paypal ?? "" });
+  const [v, setV] = useState({ venmo: me?.venmo ?? "", cashapp: me?.cashapp ?? "", paypal: me?.paypal ?? "", zelle: me?.zelle ?? "" });
   const [busy, setBusy] = useState(false);
   if (!trip || !me) return null;
-  const saved = [me.venmo && `Venmo @${me.venmo}`, me.cashapp && `Cash App $${me.cashapp}`, me.paypal && `PayPal ${me.paypal}`].filter(Boolean);
-  const clean = { venmo: cleanHandle("venmo", v.venmo), cashapp: cleanHandle("cashapp", v.cashapp), paypal: cleanHandle("paypal", v.paypal) };
-  const err = handleError("venmo", clean.venmo) ?? handleError("cashapp", clean.cashapp) ?? handleError("paypal", clean.paypal);
+  const saved = [me.venmo && `Venmo @${me.venmo}`, me.cashapp && `Cash App $${me.cashapp}`, me.paypal && `PayPal ${me.paypal}`, me.zelle && `Zelle ${formatZelle(me.zelle)}`].filter(Boolean);
+  const clean = { venmo: cleanHandle("venmo", v.venmo), cashapp: cleanHandle("cashapp", v.cashapp), paypal: cleanHandle("paypal", v.paypal), zelle: cleanZelle(v.zelle) };
+  const err = handleError("venmo", clean.venmo) ?? handleError("cashapp", clean.cashapp) ?? handleError("paypal", clean.paypal) ?? zelleError(clean.zelle);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -248,6 +248,7 @@ function PayHandlesCard() {
     setBusy(true);
     try {
       await rpc("set_payment_handles", { p_trip: trip!.id, p_venmo: clean.venmo, p_cashapp: clean.cashapp, p_paypal: clean.paypal });
+      if (clean.zelle !== (me!.zelle ?? "")) await rpc("set_zelle", { p_trip: trip!.id, p_zelle: clean.zelle });
       toast("Payment apps saved"); setOpen(false); await reload();
     } catch (e2) { toast(errorMessage(e2), "error"); } finally { setBusy(false); }
   }
@@ -257,16 +258,17 @@ function PayHandlesCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">How people can pay you</h2>
-          <p className="text-sm text-slate-500">{saved.length ? saved.join(" · ") : "Add your Venmo, Cash App or PayPal so friends get a one-tap Pay button with the amount filled in."}</p>
+          <p className="text-sm text-slate-500">{saved.length ? saved.join(" · ") : "Add your Venmo, Cash App, PayPal or Zelle so friends get a one-tap Pay button with the amount filled in."}</p>
         </div>
-        {!open && <button type="button" className="btn-secondary py-2" onClick={() => { setV({ venmo: me.venmo ?? "", cashapp: me.cashapp ?? "", paypal: me.paypal ?? "" }); setOpen(true); }}>{saved.length ? "Edit" : "Add payment apps"}</button>}
+        {!open && <button type="button" className="btn-secondary py-2" onClick={() => { setV({ venmo: me.venmo ?? "", cashapp: me.cashapp ?? "", paypal: me.paypal ?? "", zelle: me.zelle ?? "" }); setOpen(true); }}>{saved.length ? "Edit" : "Add payment apps"}</button>}
       </div>
       {open && (
-        <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="label">Venmo username</span><input className="input" placeholder="@your-name" maxLength={40} value={v.venmo} onChange={(e) => setV({ ...v, venmo: e.target.value })} /></label>
           <label className="block"><span className="label">Cash App $Cashtag</span><input className="input" placeholder="$yourname" maxLength={30} value={v.cashapp} onChange={(e) => setV({ ...v, cashapp: e.target.value })} /></label>
           <label className="block"><span className="label">PayPal.Me name</span><input className="input" placeholder="paypal.me/yourname" maxLength={60} value={v.paypal} onChange={(e) => setV({ ...v, paypal: e.target.value })} /></label>
-          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+          <label className="block"><span className="label">Zelle email or phone</span><input className="input" placeholder="you@email.com or (555) 123-4567" maxLength={100} value={v.zelle} onChange={(e) => setV({ ...v, zelle: e.target.value })} /></label>
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
             <p className={`text-xs ${err ? "text-red-600" : "text-slate-500"}`}>{err ?? "Only people in this trip can see these. Leave a box empty to remove it."}</p>
             <div className="flex gap-2"><button type="button" className="btn-secondary" onClick={() => setOpen(false)}>Cancel</button><button className="btn-primary" disabled={busy || !!err}>{busy && <Spinner />} Save</button></div>
           </div>

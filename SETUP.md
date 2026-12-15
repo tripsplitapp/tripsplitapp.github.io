@@ -82,6 +82,7 @@ the currency converter, payment app links, the budget tracker, the shared photo 
 the trip map, trip notes and expense comments. It already includes the earlier 2026-12-11 update, so it is the only file you need.
 Then run `supabase/update-2026-12-13.sql` (visitor counts for Admin → Usage) and
 `supabase/update-2026-12-14.sql` (split by receipt items, plan costs that become expenses, and nudges).
+Then `supabase/update-2026-12-15.sql` (Zelle as a way to get paid).
 `update-2026-12-12.sql` is regenerated to include all of these, so a database that has run none of them can run just that one.
 All are safe to run more than once. Until they run, those parts of the site show "isn't switched on yet" instead of breaking.
 

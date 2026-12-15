@@ -6,7 +6,7 @@ export interface Trip {
 export interface Member {
   id: string; trip_id: string; user_id: string | null; display_name: string;
   role: "organizer" | "member"; status: "active" | "removed"; created_at: string;
-  venmo?: string | null; cashapp?: string | null; paypal?: string | null;
+  venmo?: string | null; cashapp?: string | null; paypal?: string | null; zelle?: string | null;
 }
 export interface Expense {
   id: string; trip_id: string; description: string; amount_cents: number; currency: string; category: string;

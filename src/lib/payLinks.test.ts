@@ -20,3 +20,14 @@ describe("payLinks", () => {
     expect(handleError("venmo", "ok_name-1")).toBeNull();
   });
 });
+
+import { cleanZelle, formatZelle, zelleError } from "./payLinks";
+describe("zelle", () => {
+  it("cleans and checks", () => {
+    expect(cleanZelle(" (555) 123-4567 ")).toBe("5551234567");
+    expect(formatZelle("5551234567")).toBe("(555) 123-4567");
+    expect(cleanZelle("Me@Mail.com")).toBe("me@mail.com");
+    expect(zelleError("me@mail.com")).toBeNull();
+    expect(zelleError("hello")).not.toBeNull();
+  });
+});

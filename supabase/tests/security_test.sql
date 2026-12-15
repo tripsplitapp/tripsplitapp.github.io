@@ -305,3 +305,13 @@ select pg_temp.expect_error($$select public.nudge_debtors((select trip from ids)
 select 'nudge logged' t, count(*) from trip_nudges;
 reset role;
 select 'balances sum to zero' t, sum(balance_cents) from public._trip_balances((select trip from ids));
+-- Zelle
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select public.set_zelle((select trip from ids), ' (555) 123-4567 ');
+select 'zelle phone' t, zelle from trip_members where id = (select john from ids);
+select public.set_zelle((select trip from ids), 'John@Example.com');
+select 'zelle email' t, zelle from trip_members where id = (select john from ids);
+select pg_temp.expect_error($$select public.set_zelle((select trip from ids), 'not a contact')$$, 'email or US phone');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.expect_error($$select public.set_zelle((select trip from ids), 'a@b.co')$$, 'Not allowed');
+reset role;

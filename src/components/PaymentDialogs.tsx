@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { formatMoney, parseMoneyToCents } from "@shared/money.ts";
 import { errorMessage, rpc } from "@/lib/supabase";
-import { payLinks } from "@/lib/payLinks";
-import { ExternalLink } from "lucide-react";
+import { formatZelle, payLinks } from "@/lib/payLinks";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import type { Member, Trip } from "@/lib/types";
 import { ErrorBox, Modal, Spinner, useToast } from "./ui";
 
@@ -107,7 +107,8 @@ function Inner({ state, onClose, trip, members, me, onDone }: {
 function PayApps({ member, cents, trip, label }: { member?: Member; cents: number; trip: Trip; label?: string }) {
   if (!member) return null;
   const links = payLinks(member, cents, trip.currency, `TripSplit: ${label ?? trip.name}`);
-  if (!links.length) return <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">{member.display_name} hasn't added Venmo, Cash App or PayPal on the Payments page yet.</p>;
+  const zelle = member.zelle && trip.currency === "USD" ? member.zelle : null;
+  if (!links.length && !zelle) return <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">{member.display_name} hasn't added Venmo, Cash App, PayPal or Zelle on the Payments page yet.</p>;
   return (
     <div className="rounded-xl border border-slate-200 p-3">
       <div className="text-xs font-semibold text-slate-600">Send it with</div>
@@ -117,8 +118,24 @@ function PayApps({ member, cents, trip, label }: { member?: Member; cents: numbe
             {l.label} <ExternalLink size={13} />
           </a>
         ))}
+        {zelle && <ZelleButton zelle={zelle} cents={cents} />}
       </div>
-      <p className="mt-2 text-xs text-slate-500">This opens the app with the amount filled in. TripSplit can't see the transfer, so come back and tap <b>Record payment</b>. {member.display_name} then confirms they got it.</p>
+      {zelle && <p className="mt-2 text-xs text-slate-500"><b>Zelle:</b> tap to copy {member.display_name}'s Zelle {zelle.includes("@") ? "email" : "number"}, then send {formatMoney(cents, trip.currency)} from your bank's app.</p>}
+      <p className="mt-2 text-xs text-slate-500">{links.length ? "The app buttons open with the amount filled in." : ""} TripSplit can't see the transfer, so come back and tap <b>Record payment</b>. {member.display_name} then confirms they got it.</p>
     </div>
+  );
+}
+
+function ZelleButton({ zelle, cents }: { zelle: string; cents: number }) {
+  const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(zelle); setCopied(true); toast(`Copied. Open your bank's app, choose Zelle and send ${(cents / 100).toFixed(2)}.`); }
+    catch { toast(`Zelle: ${zelle}`); }
+  };
+  return (
+    <button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold text-white" style={{ background: "#6D1ED4" }}>
+      Zelle {formatZelle(zelle)} {copied ? <Check size={13} /> : <Copy size={13} />}
+    </button>
   );
 }
