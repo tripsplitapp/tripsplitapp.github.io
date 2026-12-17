@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { cleanHandle, cleanZelle, formatZelle, handleError, payLinks, zelleError } from "@/lib/payLinks";
-import { BellRing, CheckCircle2, Copy, CircleDollarSign, HandCoins, Inbox, Send, XCircle } from "lucide-react";
+import { cleanHandle, cleanZelle, formatZelle, handleError, mailHref, payLinks, reminderMessage, smsHref, zelleError } from "@/lib/payLinks";
+import { BellRing, CheckCircle2, Copy, CircleDollarSign, HandCoins, Inbox, Mail, MessageSquare, Send, XCircle } from "lucide-react";
 import { formatMoney } from "@shared/money.ts";
 import PaymentDialog, { type PaymentDialogState } from "@/components/PaymentDialogs";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { Payment } from "@/lib/types";
 import { Avatar, EmptyState, formatDate, Notice, PageHeader, Spinner, timeAgo, useToast } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
+import GroupPot from "@/components/GroupPot";
 
 const STATUS: Record<Payment["status"], { label: string; cls: string }> = {
   pending: { label: "Pending", cls: "bg-slate-100 text-slate-600" },
@@ -65,6 +66,8 @@ export default function Payments() {
 
       {active && me && <PayHandlesCard />}
 
+      <GroupPot t={t} />
+
       {needsMyConfirmation.length > 0 && (
         <section className="card border-amber-200 p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold"><Inbox size={18} /> Confirm payments you received</h2>
@@ -100,7 +103,12 @@ export default function Payments() {
           <h2 className="text-lg font-bold">You owe</h2>
           {myDebts.length === 0 ? <p className="mt-3 text-sm text-slate-500">You don't owe anyone. 🙌</p> : (
             <ul className="mt-3 space-y-3">
-              {myDebts.map((d) => (
+              {myDebts.map((d) => d.to === t.pot?.id ? (
+                <li key={d.to} className="rounded-2xl bg-rose-50/60 p-4 text-sm">
+                  <div className="flex items-center justify-between gap-3"><b>💰 Top up the group pot</b><span className="font-display text-lg font-extrabold text-rose-600">{formatMoney(d.amount_cents, trip.currency)}</span></div>
+                  <p className="mt-1 text-xs text-slate-500">The pot paid for more than went in. Use <b>Chip in</b> on the group pot above once you've put the money in.</p>
+                </li>
+              ) : (
                 <li key={d.to} className="rounded-2xl bg-rose-50/60 p-4">
                   <div className="flex items-center gap-3">
                     <Avatar name={memberName(d.to)} size={34} />
@@ -136,6 +144,12 @@ export default function Payments() {
           {owedToMe.length === 0 ? <p className="mt-3 text-sm text-slate-500">Nobody owes you anything right now.</p> : (
             <ul className="mt-3 space-y-3">
               {owedToMe.map((d) => {
+                if (d.from === t.pot?.id) return (
+                  <li key={d.from} className="rounded-2xl bg-mint-50/60 p-4 text-sm">
+                    <div className="flex items-center justify-between gap-3"><b>💰 Your share of what's left in the pot</b><span className="font-display text-lg font-extrabold text-emerald-600">{formatMoney(d.amount_cents, trip.currency)}</span></div>
+                    <p className="mt-1 text-xs text-slate-500">An organizer hands it back and taps <b>Pay back what's left</b> on the group pot above.</p>
+                  </li>
+                );
                 const req = outgoingRequests.find((r) => r.payer_member_id === d.from);
                 return (
                   <li key={d.from} className="rounded-2xl bg-mint-50/60 p-4">
@@ -152,6 +166,17 @@ export default function Payments() {
                         <button className="btn-green py-2" onClick={() => setDialog({ mode: "received", otherMemberId: d.from, amountCents: d.amount_cents })}><CheckCircle2 size={15} /> Got paid</button>
                       </div>
                     )}
+                    {active && me && (() => {
+                      const msg = reminderMessage({ debtor: memberName(d.from), me, cents: d.amount_cents, currency: trip.currency, tripName: trip.name, tripUrl: `${location.origin}${location.pathname}` });
+                      return (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <span className="text-slate-500">Remind them yourself:</span>
+                          <a className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" href={smsHref(msg.body)}><MessageSquare size={13} /> Text</a>
+                          <a className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" href={mailHref(msg.subject, msg.body)}><Mail size={13} /> Email</a>
+                          <button className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" onClick={() => void navigator.clipboard.writeText(msg.body).then(() => toast("Reminder copied"), () => toast("Couldn't copy. Try again.", "error"))}><Copy size={13} /> Copy</button>
+                        </div>
+                      );
+                    })()}
                   </li>
                 );
               })}

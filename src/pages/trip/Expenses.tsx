@@ -8,6 +8,7 @@ import QuickAdd from "@/components/QuickAdd";
 import PaymentDialog, { type PaymentDialogState } from "@/components/PaymentDialogs";
 import { errorMessage, rpc } from "@/lib/supabase";
 import { receiptUrl } from "@/lib/receipts";
+import RecurringList from "@/components/RecurringList";
 import { csvFilename, download, expensesCsv } from "@/lib/exporters";
 import type { Expense } from "@/lib/types";
 import { Avatar, EmptyState, formatDate, Modal, PageHeader, Spinner, timeAgo, useToast } from "@/components/ui";
@@ -60,6 +61,8 @@ export default function Expenses() {
         </>} />
 
       {canWrite && <QuickAdd t={t} compact />}
+
+      <RecurringList t={t} />
 
       <div className="card mb-5 grid gap-3 p-4 sm:grid-cols-4">
         <div className="relative sm:col-span-2">
@@ -187,7 +190,7 @@ export default function Expenses() {
         {showDeleted ? "Back to active expenses" : `View deleted expense history (${deletedExpenses.length})`}
       </button>
 
-      <ExpenseForm open={adding || !!editing} expense={editing} onClose={() => { setAdding(false); setEditing(null); }} trip={trip} members={members} me={me} onSaved={() => void t.reload()} />
+      <ExpenseForm open={adding || !!editing} expense={editing} onClose={() => { setAdding(false); setEditing(null); }} trip={trip} members={members} me={me} pot={t.pot} onSaved={() => void t.reload()} />
       <PaymentDialog state={payDialog} onClose={() => setPayDialog(null)} trip={trip} members={members} me={me} onDone={() => void t.reload()} />
       <Modal open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="Delete expense?">
         <p className="text-sm text-slate-600">“{confirmDelete?.description}” will be removed from everyone's balances. It stays in the deleted history for the record.</p>

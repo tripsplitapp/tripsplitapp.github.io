@@ -8,7 +8,9 @@ import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import { reportError } from "./lib/supabase";
 import { setupPwa } from "./lib/pwa";
+import { setupTheme } from "./lib/theme";
 
+setupTheme();
 setupPwa();
 
 const CreateTrip = lazy(() => import("./pages/CreateTrip"));
@@ -34,6 +36,9 @@ const Terms = lazy(() => import("./pages/Static").then((m) => ({ default: m.Term
 const Privacy = lazy(() => import("./pages/Static").then((m) => ({ default: m.Privacy })));
 const Contact = lazy(() => import("./pages/Static").then((m) => ({ default: m.Contact })));
 const Stays = lazy(() => import("./pages/Stays"));
+const SplitCalculator = lazy(() => import("./pages/tools/SplitCalculator"));
+const TripCostCalculator = lazy(() => import("./pages/tools/TripCostCalculator"));
+const Faq = lazy(() => import("./pages/Faq"));
 const NotFound = lazy(() => import("./pages/Static").then((m) => ({ default: m.NotFound })));
 
 window.addEventListener("unhandledrejection", (e) => reportError("unhandledrejection", e.reason));
@@ -74,6 +79,9 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="terms" element={<Terms />} />
                 <Route path="privacy" element={<Privacy />} />
                 <Route path="contact" element={<Contact />} />
+                <Route path="split-calculator" element={<SplitCalculator />} />
+                <Route path="trip-cost-calculator" element={<TripCostCalculator />} />
+                <Route path="faq" element={<Faq />} />
                 <Route path="admin" element={<AdminDashboard />} />
                 <Route path="admin/login" element={<AdminLogin />} />
                 <Route path="*" element={<NotFound />} />

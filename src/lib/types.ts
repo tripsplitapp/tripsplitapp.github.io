@@ -7,11 +7,15 @@ export interface Member {
   id: string; trip_id: string; user_id: string | null; display_name: string;
   role: "organizer" | "member"; status: "active" | "removed"; created_at: string;
   venmo?: string | null; cashapp?: string | null; paypal?: string | null; zelle?: string | null;
+  /** The trip's group pot (kitty): a stand-in member nobody can join as. */
+  is_pot?: boolean;
 }
 export interface Expense {
   id: string; trip_id: string; description: string; amount_cents: number; currency: string; category: string;
   expense_date: string; notes: string | null; split_type: "equal" | "exact" | "percent"; created_by: string;
   updated_by: string | null; deleted_at: string | null; created_at: string; updated_at: string;
+  /** Money moved into or out of the group pot: changes balances but isn't trip spending. */
+  pot_transfer?: boolean;
   receipt_path?: string | null;
   itemized?: boolean; item_pool?: string[] | null;
   original_currency?: string | null; original_amount_cents?: number | null; fx_rate?: number | string | null; fx_source?: string | null;
@@ -76,3 +80,11 @@ export interface TripNote {
 export interface ExpenseComment { id: string; trip_id: string; expense_id: string; member_id: string; body: string; created_at: string }
 export interface ExpenseItem { id: string; expense_id: string; trip_id: string; name: string; price_cents: number; sort: number }
 export interface ItemClaim { item_id: string; trip_id: string; member_id: string }
+
+export interface RecurringExpense {
+  id: string; trip_id: string; description: string; amount_cents: number; category: string; notes: string | null;
+  split_type: "equal" | "exact" | "percent"; payers: { member_id: string; amount_cents: number }[];
+  participants: { member_id: string; share_cents: number; percent?: number | null }[];
+  every: "week" | "month"; start_date: string; occurrences: number; next_date: string; active: boolean;
+  last_error: string | null; created_by: string; created_at: string;
+}
