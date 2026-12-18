@@ -124,7 +124,7 @@ function ItemizedSplit() {
 }
 
 export default function SplitCalculator() {
-  usePageMeta("Bill Split Calculator with Tip & Tax | TripSplit", "Free bill split calculator. Split a restaurant bill evenly or by what each person ordered, with tax and tip shared fairly. No sign-up.");
+  usePageMeta("Bill Split Calculator with Tip & Tax | Track My Buck", "Free bill split calculator. Split a restaurant bill evenly or by what each person ordered, with tax and tip shared fairly. No sign-up.");
   const [mode, setMode] = useState<"even" | "items">("even");
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">

@@ -19,7 +19,7 @@ function NumberInput({ value, onChange, label, suffix }: { value: string; onChan
 }
 
 export default function TripCostCalculator() {
-  usePageMeta("Group Trip Cost Calculator: Cost Per Person | TripSplit", "Free group trip cost calculator. Add lodging, gas or flights, food and activities to see what the trip costs each person. No sign-up.");
+  usePageMeta("Group Trip Cost Calculator: Cost Per Person | Track My Buck", "Free group trip cost calculator. Add lodging, gas or flights, food and activities to see what the trip costs each person. No sign-up.");
   const [people, setPeople] = useState("4");
   const [nights, setNights] = useState("3");
   const [lodging, setLodging] = useState("");

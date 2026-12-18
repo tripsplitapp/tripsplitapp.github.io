@@ -87,7 +87,7 @@ function FaqJsonLd() {
 }
 
 export default function Faq() {
-  usePageMeta("FAQ: How TripSplit Works | TripSplit", "Answers about TripSplit: is it free, how friends join, ways to split expenses, how Venmo, Cash App, PayPal and Zelle payments work, and privacy.");
+  usePageMeta("FAQ: How TripSplit Works | Track My Buck", "Answers about TripSplit: is it free, how friends join, ways to split expenses, how Venmo, Cash App, PayPal and Zelle payments work, and privacy.");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const sections = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => !q || `${i.q} ${i.text}`.toLowerCase().includes(q)) })).filter((s) => s.items.length);

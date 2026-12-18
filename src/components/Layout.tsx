@@ -110,6 +110,23 @@ const NAV = [
   { to: "/assistant", label: "Assistant" },
 ];
 
+const SITE_TITLE = "Track My Buck – Split Trip Costs With Friends | TripSplit";
+const PAGE_TITLES: Record<string, string> = {
+  "/join": "Join a Trip",
+  "/stays": "Find Stays",
+  "/assistant": "Trip Assistant",
+  "/pricing": "Plans & Pricing",
+  "/terms": "Terms of Service",
+  "/privacy": "Privacy Policy",
+  "/contact": "Contact & Support",
+  "/login": "Log In",
+  "/trips": "My Trips",
+  "/trips/new": "Create a Trip",
+  "/settings": "Settings",
+};
+// These pages set their own title and description with usePageMeta.
+const SELF_TITLED = new Set(["/faq", "/split-calculator", "/trip-cost-calculator"]);
+
 /** Uploads expenses that were added offline as soon as there's a connection again. */
 function useOfflineSync() {
   const { user } = useAuth();
@@ -133,6 +150,12 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   useEffect(() => { setMobileOpen(false); window.scrollTo(0, 0); logVisit(location.pathname); }, [location.pathname]);
+  useEffect(() => {
+    const path = location.pathname.replace(/\/$/, "");
+    if (SELF_TITLED.has(path)) return;
+    const page = PAGE_TITLES[path];
+    document.title = page ? `${page} | Track My Buck` : SITE_TITLE;
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -217,7 +240,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} TripSplit</div>
+      <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} Track My Buck (TripSplit)</div>
     </footer>
   );
 }
