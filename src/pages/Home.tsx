@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BarChart3, Bell, CheckCircle2, MessageSquareText, PlusCircle, Receipt, ShieldCheck, Sparkles, Ticket, Users, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, Bell, Calculator, CheckCircle2, CircleHelp, Map as MapIcon, MessageSquareText, PlusCircle, Receipt, ShieldCheck, Sparkles, Ticket, Users, Wallet } from "lucide-react";
 
 // Travel photography (Unsplash, free to use). If an image can't load, a branded gradient is shown instead.
 const PHOTOS = {
@@ -130,6 +130,25 @@ export default function Home() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Free tools */}
+      <section className="mx-auto max-w-6xl px-4 pt-20">
+        <h2 className="text-center text-3xl font-extrabold">Free tools, no sign-up</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-slate-500">Quick answers for the group chat, even before you make a trip.</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {[
+            { to: "/split-calculator", icon: Calculator, title: "Bill split calculator", body: "Split a dinner bill evenly or by what each person had, with tax and tip." },
+            { to: "/trip-cost-calculator", icon: MapIcon, title: "Trip cost calculator", body: "Add up lodging, gas or flights, food and fun to see the cost per person." },
+            { to: "/faq", icon: CircleHelp, title: "Questions? Read the FAQ", body: "How joining, splitting and paying each other back works." },
+          ].map(({ to, icon: Icon, title, body }) => (
+            <Link key={to} to={to} className="card group p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
+              <Icon className="text-brand" size={26} />
+              <h3 className="mt-3 flex items-center gap-1 font-bold">{title} <ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></h3>
+              <p className="mt-1 text-sm text-slate-500">{body}</p>
+            </Link>
+          ))}
         </div>
       </section>
 

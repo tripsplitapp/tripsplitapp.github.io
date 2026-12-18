@@ -7,7 +7,7 @@ out=supabase/update-2026-12-12.sql
 {
   echo "-- TripSplit update: places to stay, itinerary, packing list, polls, receipt photos, currency converter,"
   echo "-- payment app links, budget tracker, shared photo album, trip map, trip notes, expense comments, usage counts,"
-  echo "-- receipt item splitting, plan costs and nudges."
+  echo "-- receipt item splitting, plan costs, nudges and Zelle."
   echo "-- For a database that already ran setup.sql. Paste into Supabase > SQL Editor > New query and click Run."
   echo "-- Includes the earlier 2026-12-11 update, so this is the only file you need. Safe to run more than once."
   for f in $(ls supabase/migrations/*.sql | sort); do

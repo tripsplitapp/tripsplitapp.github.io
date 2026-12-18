@@ -240,7 +240,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <ExpenseForm open={adding} onClose={() => setAdding(false)} trip={trip} members={members} me={me} onSaved={() => void t.reload()} />
+      <ExpenseForm open={adding} onClose={() => setAdding(false)} trip={trip} members={members} me={me} pot={t.pot} onSaved={() => void t.reload()} />
       <Modal open={showQr} onClose={() => setShowQr(false)} title="Scan to join">
         <div className="flex flex-col items-center gap-3 text-center">
           <QrCode value={joinUrl} />

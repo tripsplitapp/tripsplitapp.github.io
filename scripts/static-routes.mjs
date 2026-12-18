@@ -4,7 +4,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const SITE = "https://trackmybuck.com";
+// Pages that set their own title in the app (usePageMeta) get the same title and description here.
 const routes = {
+  "split-calculator": ["Bill Split Calculator with Tip & Tax | Track My Buck", "Free bill split calculator. Split a restaurant bill evenly or by what each person ordered, with tax and tip shared fairly. No sign-up."],
+  "trip-cost-calculator": ["Group Trip Cost Calculator: Cost Per Person | Track My Buck", "Free group trip cost calculator. Add lodging, gas or flights, food and activities to see what the trip costs each person. No sign-up."],
+  faq: ["FAQ: How TripSplit Works | Track My Buck", "Answers about TripSplit: is it free, how friends join, ways to split expenses, how Venmo, Cash App, PayPal and Zelle payments work, and privacy."],
   join: "Join a Trip",
   stays: "Find Stays",
   pricing: "Plans & Pricing",
@@ -14,12 +18,20 @@ const routes = {
 };
 
 const html = readFileSync("dist/index.html", "utf8");
-for (const [route, title] of Object.entries(routes)) {
+const escape = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+for (const [route, value] of Object.entries(routes)) {
+  const [title, description] = Array.isArray(value) ? value : [`${value} | Track My Buck`, null];
   const url = `${SITE}/${route}/`;
-  const page = html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title} | Track My Buck</title>`)
+  let page = html
+    .replace(/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`)
     .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`);
+  if (description) {
+    page = page
+      .replace(/(<meta name="description" content=")[^"]*"/, `$1${escape(description)}"`)
+      .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${escape(title)}"`)
+      .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${escape(description)}"`);
+  }
   mkdirSync(`dist/${route}`, { recursive: true });
   writeFileSync(`dist/${route}/index.html`, page);
 }

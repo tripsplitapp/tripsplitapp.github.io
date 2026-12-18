@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Menu, Sparkles, X } from "lucide-react";
+import { Bell, Menu, Moon, Sparkles, Sun, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { isConfigured, supabase } from "@/lib/supabase";
+import { isConfigured, rpc, supabase } from "@/lib/supabase";
 import type { Notification } from "@/lib/types";
 import { logVisit } from "@/lib/visits";
+import { currentTheme, setTheme, type Theme } from "@/lib/theme";
 import { InstallApp } from "./InstallApp";
-import { timeAgo } from "./ui";
+import { timeAgo, useToast } from "./ui";
+import { flushQueue, readQueue } from "@/lib/offline";
 
 export function Logo({ light }: { light?: boolean }) {
   return (
@@ -83,6 +85,23 @@ function NotificationBell() {
   );
 }
 
+function ThemeToggle() {
+  const [theme, setLocal] = useState<Theme>(currentTheme);
+  useEffect(() => {
+    // Keep the icon right if the theme follows the device and the device switches.
+    const obs = new MutationObserver(() => setLocal(document.documentElement.classList.contains("dark") ? "dark" : "light"));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button className="rounded-xl p-2 text-slate-600 hover:bg-slate-100" onClick={() => { setTheme(next); setLocal(next); }}
+      aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+      {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  );
+}
+
 const NAV = [
   { to: "/trips", label: "My Trips" },
   { to: "/trips/new", label: "Create Trip" },
@@ -105,14 +124,36 @@ const PAGE_TITLES: Record<string, string> = {
   "/trips/new": "Create a Trip",
   "/settings": "Settings",
 };
+// These pages set their own title and description with usePageMeta.
+const SELF_TITLED = new Set(["/faq", "/split-calculator", "/trip-cost-calculator"]);
+
+/** Uploads expenses that were added offline as soon as there's a connection again. */
+function useOfflineSync() {
+  const { user } = useAuth();
+  const toast = useToast();
+  useEffect(() => {
+    if (!user) return;
+    const sync = async () => {
+      if (!readQueue().some((q) => !q.error)) return;
+      const n = await flushQueue((fn, args) => rpc(fn, args));
+      if (n) toast(`Back online: uploaded ${n} ${n === 1 ? "expense" : "expenses"} you added offline.`);
+    };
+    void sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, [user, toast]);
+}
 
 export default function Layout() {
   const { user, isAdmin } = useAuth();
+  useOfflineSync();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   useEffect(() => { setMobileOpen(false); window.scrollTo(0, 0); logVisit(location.pathname); }, [location.pathname]);
   useEffect(() => {
-    const page = PAGE_TITLES[location.pathname.replace(/\/$/, "")];
+    const path = location.pathname.replace(/\/$/, "");
+    if (SELF_TITLED.has(path)) return;
+    const page = PAGE_TITLES[path];
     document.title = page ? `${page} | Track My Buck` : SITE_TITLE;
   }, [location.pathname]);
 
@@ -135,6 +176,7 @@ export default function Layout() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
+            <ThemeToggle />
             <NotificationBell />
             {isAdmin && <Link to="/admin" className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:block">Admin</Link>}
             <Link to="/settings" className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:block">{user ? "Settings" : "Sign in"}</Link>
@@ -160,7 +202,7 @@ export default function Layout() {
 export function Footer() {
   return (
     <footer className="print:hidden mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-5">
         <div className="sm:col-span-2 md:col-span-1">
           <Logo />
           <p className="mt-3 text-sm text-slate-500">Don't split friends. Split expenses.</p>
@@ -177,6 +219,13 @@ export function Footer() {
           </ul>
         </div>
         <div>
+          <h4 className="text-sm font-bold">Free tools</h4>
+          <ul className="mt-3 space-y-2 text-sm text-slate-600">
+            <li><Link to="/split-calculator" className="hover:text-brand">Bill split calculator</Link></li>
+            <li><Link to="/trip-cost-calculator" className="hover:text-brand">Trip cost calculator</Link></li>
+          </ul>
+        </div>
+        <div>
           <h4 className="text-sm font-bold">Legal</h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
             <li><Link to="/terms" className="hover:text-brand">Terms of Service</Link></li>
@@ -186,6 +235,7 @@ export function Footer() {
         <div>
           <h4 className="text-sm font-bold">Contact</h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
+            <li><Link to="/faq" className="hover:text-brand">FAQ</Link></li>
             <li><Link to="/contact" className="hover:text-brand">Contact & support</Link></li>
           </ul>
         </div>

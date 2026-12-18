@@ -15,6 +15,13 @@ Live site: https://trackmybuck.com/ (also https://tripsplitapp.github.io/)
 - **Payments** – Pay now / request payment / reminders / history. A debt only changes when the **person who received the money confirms it**.
 - **Real time** – changes appear instantly for all members (Supabase Realtime + Row Level Security).
 - **AI assistant** – natural-language expenses and questions; it only *proposes* changes that you confirm. (Needs an Anthropic API key, see SETUP.md.)
+- **Group pot** – everyone chips in up front and shared costs are paid from the pot; leftovers are paid back.
+- **Repeating expenses** – rent, bills and subscriptions added again every week or month.
+- **Offline** – trips you've opened work with no signal; expenses added offline upload when you're back online.
+- **Budget warnings** – everyone is warned at 90% of the trip budget and again when it goes over.
+- **Reminders** – text or email someone who owes you, with your Venmo / Cash App / PayPal / Zelle details filled in.
+- **Free public tools** – bill split calculator (`/split-calculator`), trip cost calculator (`/trip-cost-calculator`) and an FAQ (`/faq`).
+- **Dark mode** – follows the device, with a toggle in the header.
 - **Notifications, analytics, admin dashboard, configurable plans.**
 
 ## Stack

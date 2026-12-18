@@ -11,6 +11,9 @@ interface Preview {
   open_spots: { id: string; display_name: string }[];
 }
 
+// The group pot is a stand-in member for a trip's kitty, not a person, so it is never offered as "this is me".
+const withoutPot = (p: Preview): Preview => ({ ...p, open_spots: (p.open_spots ?? []).filter((s) => s.display_name !== "Group pot") });
+
 function JoinDetails({ preview, onJoin, busy, error }: {
   preview: Preview; busy: boolean; error: string | null;
   onJoin: (name: string, claim: string | null) => void;
@@ -77,7 +80,7 @@ export default function JoinTrip() {
       await ensureSession();
       const p = await rpc<Preview | null>("lookup_trip_by_code", { p_code: c.toUpperCase() });
       if (!p) setError("We couldn't find an active trip with that code. Check the letters and try again.");
-      else setPreview(p);
+      else setPreview(withoutPot(p));
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
 
@@ -127,7 +130,7 @@ export function AcceptInvite() {
         await ensureSession();
         const p = await rpc<Preview | null>("preview_invitation", { p_token: token });
         if (!p) setError("This invite link is invalid, expired, or has been used too many times. Ask the organizer for a new one.");
-        setPreview(p);
+        setPreview(p && withoutPot(p));
       } catch (e) { setError(errorMessage(e)); } finally { setLoading(false); }
     })();
   }, [token, ensureSession]);

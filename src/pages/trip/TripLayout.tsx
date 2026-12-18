@@ -4,6 +4,8 @@ import { useTrip, type TripData } from "@/lib/useTrip";
 import { useAuth } from "@/lib/auth";
 import { ErrorBox, formatDate, Notice, PageLoader } from "@/components/ui";
 import { TripCover } from "../MyTrips";
+import BudgetAlert from "@/components/BudgetAlert";
+import OfflineBanner from "@/components/OfflineBanner";
 import { Link } from "react-router-dom";
 
 export const useTripContext = () => useOutletContext<TripData>();
@@ -46,7 +48,7 @@ export default function TripLayout() {
             <span className="flex items-center gap-1.5"><MapPin size={14} /> {trip.destination}</span>
             <span className="flex items-center gap-1.5"><CalendarDays size={14} /> {formatDate(trip.start_date, { month: "short", day: "numeric" })} – {formatDate(trip.end_date)}</span>
             <span className={`flex items-center gap-1.5 ${data.live ? "text-emerald-300" : "text-slate-300"}`} title={data.live ? "Changes from your group appear instantly" : "Connecting to live updates…"}>
-              <Radio size={14} /> {data.live ? "Live" : "Connecting…"}
+              <Radio size={14} /> {data.offline ? "Offline" : data.live ? "Live" : "Connecting…"}
             </span>
           </div>
         </div>
@@ -69,6 +71,8 @@ export default function TripLayout() {
         {trip.status === "rejected" && <div className="mb-6"><ErrorBox message="This trip was not approved." /></div>}
         {trip.status === "archived" && <div className="mb-6"><Notice>This trip is archived and read-only. Organizers can restore it from the Members page.</Notice></div>}
         {!data.me && <div className="mb-6"><Notice tone="warn">You're viewing this trip as an administrator, not as a member.</Notice></div>}
+        <OfflineBanner t={data} />
+        {trip.status === "active" && <BudgetAlert key={trip.id} t={data} />}
         <Outlet context={data} />
       </div>
     </div>
