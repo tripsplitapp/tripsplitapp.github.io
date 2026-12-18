@@ -44,3 +44,51 @@ h1, h2, h3 { @apply font-display tracking-tight; }
   .report { max-width: none; }
   .report table { font-size: 11px; }
 }
+
+/* ---------- Dark mode ----------
+   The toggle in the header puts .dark on <html>. Rather than adding dark: classes to every component,
+   the light colours the app uses are swapped here for dark equivalents. Colours on photos and on
+   brand-coloured buttons (text-white, bg-white/xx overlays) are left alone on purpose. */
+html.dark { color-scheme: dark; }
+html.dark body { background-color: #0B1220; color: #E2E8F0; }
+html.dark .bg-canvas { background-color: #0B1220; }
+html.dark .bg-white, html.dark .card, html.dark .input, html.dark .btn-secondary, html.dark .btn-danger { background-color: #111A2E; }
+html.dark .bg-white\/85, html.dark .bg-white\/90 { background-color: rgb(17 26 46 / .9); }
+html.dark .card { border-color: #1E293B; }
+html.dark .input { border-color: #334155; color: #F1F5F9; }
+html.dark .input::placeholder { color: #64748B; }
+html.dark .btn-secondary { border-color: #334155; color: #E2E8F0; }
+html.dark .btn-secondary:hover, html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover, html.dark .btn-ghost:hover { background-color: #1E293B; }
+html.dark .btn-ghost { color: #CBD5E1; }
+html.dark .btn-danger { border-color: #7F1D1D; }
+html.dark .btn-danger:hover { background-color: #2A1215; }
+html.dark .label { color: #CBD5E1; }
+html.dark .text-ink:not([class*="bg-white/"]) { color: #F1F5F9; }
+html.dark .text-slate-700 { color: #CBD5E1; }
+html.dark .text-slate-600 { color: #A5B4C8; }
+html.dark .text-slate-500 { color: #94A3B8; }
+html.dark .text-slate-400 { color: #7C8BA1; }
+html.dark .bg-slate-50, html.dark .bg-slate-50\/60 { background-color: #0F172A; }
+html.dark .bg-slate-100 { background-color: #1E293B; }
+html.dark .bg-slate-200 { background-color: #334155; }
+html.dark .border-slate-50, html.dark .border-slate-100 { border-color: #1E293B; }
+html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155; }
+html.dark .divide-slate-100 > :not(:last-child), html.dark .divide-slate-50 > :not(:last-child) { border-color: #1E293B; }
+html.dark .ring-slate-100, html.dark .ring-slate-200 { --tw-ring-color: #334155; }
+html.dark .bg-brand-50, html.dark .bg-brand-50\/50, html.dark .hover\:bg-brand-50:hover { background-color: rgb(37 99 235 / .16); }
+html.dark .hover\:bg-brand-50\/40:hover { background-color: rgb(37 99 235 / .12); }
+html.dark .border-brand-100 { border-color: rgb(37 99 235 / .35); }
+html.dark .text-brand-dark { color: #93C5FD; }
+html.dark .text-brand { color: #60A5FA; }
+html.dark .bg-brand.text-white, html.dark .btn-primary { color: #fff; }
+html.dark .bg-mint-50, html.dark .bg-mint-50\/60, html.dark .bg-emerald-50 { background-color: rgb(16 185 129 / .14); }
+html.dark .text-emerald-700, html.dark .text-emerald-600 { color: #6EE7B7; }
+html.dark .bg-rose-50, html.dark .bg-red-50 { background-color: rgb(244 63 94 / .14); }
+html.dark .text-rose-700, html.dark .text-rose-600, html.dark .text-red-600 { color: #FDA4AF; }
+html.dark .bg-amber-50 { background-color: rgb(245 158 11 / .14); }
+html.dark .text-amber-700, html.dark .text-amber-800 { color: #FCD34D; }
+html.dark .from-brand-50 { --tw-gradient-from: rgb(37 99 235 / .18); }
+html.dark .to-mint-50 { --tw-gradient-to: rgb(16 185 129 / .14); }
+html.dark .shadow-card { --tw-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+html.dark .leaflet-container { filter: brightness(.85) contrast(1.05); }
+@media print { html.dark body { background: #fff !important; color: #0F172A; } }

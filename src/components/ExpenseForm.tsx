@@ -4,6 +4,7 @@ import { errorMessage, reportError, rpc } from "@/lib/supabase";
 import { removeReceipt, uploadReceipt, validateReceipt } from "@/lib/receipts";
 import { convertCents, CURRENCIES, getRate } from "@/lib/fx";
 import { splitWeighted, tripNights } from "@/lib/split";
+import { enqueueExpense, isNetworkError } from "@/lib/offline";
 import { Camera, X } from "lucide-react";
 import type { Expense, Member, Trip } from "@/lib/types";
 import { ErrorBox, Modal, Spinner, todayISO, useToast } from "./ui";
@@ -19,6 +20,8 @@ interface Props {
   /** Starting values for a new expense (e.g. from an itinerary plan). */
   prefill?: { description?: string; amount_cents?: number | null; date?: string; category?: string };
   onSavedId?: (id: string) => void;
+  /** The trip's group pot, offered as "who paid" so shared costs can come out of the kitty. */
+  pot?: Member | null;
 }
 
 const centsToInput = (c: number) => (c / 100).toFixed(2);
@@ -29,7 +32,7 @@ export default function ExpenseForm(props: Props) {
   return <ExpenseFormInner key={props.expense?.id ?? "new"} {...props} />;
 }
 
-function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefill, onSavedId }: Props) {
+function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefill, onSavedId, pot }: Props) {
   const toast = useToast();
   const [requestId] = useState(() => crypto.randomUUID());
   const [description, setDescription] = useState(expense?.description ?? prefill?.description ?? "");
@@ -55,6 +58,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
     Object.fromEntries((expense?.participants ?? []).map((p) => [p.member_id, centsToInput(p.share_cents)])));
   const [percent, setPercent] = useState<Record<string, string>>(
     Object.fromEntries((expense?.participants ?? []).map((p) => [p.member_id, p.percent != null ? String(p.percent) : ""])));
+  const [repeat, setRepeat] = useState<"" | "week" | "month">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -136,19 +140,35 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
     const participants = itemized && pool.length
       ? splitEqual(totalCents, pool.length).map((c, i) => ({ member_id: pool[i].id, share_cents: c, percent: null }))
       : computed.participants;
+    const saveArgs = {
+      p_trip: trip.id, p_expense_id: expense?.id ?? null, p_description: description, p_amount_cents: totalCents,
+      p_category: category, p_expense_date: date, p_notes: notes, p_split_type: itemized && pool.length ? "equal" : splitType,
+      p_payers: computed.payers, p_participants: participants, p_client_request_id: expense ? null : requestId,
+    };
+    const fxArgs = foreign || expense?.original_currency ? {
+      p_original_currency: foreign ? currency : null, p_original_amount_cents: foreign ? enteredCents : null,
+      p_rate: foreign ? rateNum : null, p_source: foreign ? (rateInfo?.startsWith("ECB") ? `${rateInfo} (Frankfurter)` : "Entered by hand") : null,
+    } : null;
+    // No signal: keep a new expense on this device and upload it once we're back online.
+    const saveOffline = () => {
+      enqueueExpense({ id: requestId, trip_id: trip.id, label: `${description.trim()} · ${formatMoney(totalCents, trip.currency)}`, args: saveArgs, fx: fxArgs });
+      toast(receipt ? "You're offline. Expense saved on this device and will upload when you're back online (add the receipt photo then)." : "You're offline. Expense saved on this device and will upload when you're back online.");
+      onSaved?.();
+      onClose();
+    };
+    if (!expense && navigator.onLine === false) return saveOffline();
     setBusy(true);
     try {
-      const savedId = await rpc<string>("save_expense", {
-        p_trip: trip.id, p_expense_id: expense?.id ?? null, p_description: description, p_amount_cents: totalCents,
-        p_category: category, p_expense_date: date, p_notes: notes, p_split_type: itemized && pool.length ? "equal" : splitType,
-        p_payers: computed.payers, p_participants: participants, p_client_request_id: expense ? null : requestId,
-      });
+      const savedId = await rpc<string>("save_expense", saveArgs);
       const id = savedId || expense?.id;
-      if (id && (foreign || expense?.original_currency)) {
-        await rpc("set_expense_fx", {
-          p_expense: id, p_original_currency: foreign ? currency : null, p_original_amount_cents: foreign ? enteredCents : null,
-          p_rate: foreign ? rateNum : null, p_source: foreign ? (rateInfo?.startsWith("ECB") ? `${rateInfo} (Frankfurter)` : "Entered by hand") : null,
-        });
+      if (id && fxArgs) await rpc("set_expense_fx", { ...fxArgs, p_expense: id });
+      if (id && repeat && !expense) {
+        try {
+          await rpc("create_recurring_expense", {
+            p_trip: trip.id, p_description: description, p_amount_cents: totalCents, p_category: category, p_notes: notes,
+            p_split_type: saveArgs.p_split_type, p_payers: computed.payers, p_participants: participants, p_every: repeat, p_start_date: date,
+          });
+        } catch (re) { toast(`Expense saved, but it couldn't be set to repeat: ${errorMessage(re)}`, "error"); reportError("create_recurring", re); }
       }
       if (id && itemized && pool.length) await rpc("recompute_expense_items", { p_expense: id });
       let receiptProblem: string | null = null;
@@ -164,6 +184,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
       onSaved?.();
       onClose();
     } catch (err) {
+      if (!expense && isNetworkError(err)) { saveOffline(); return; }
       setError(errorMessage(err));
       reportError("save_expense", err);
     } finally { setBusy(false); }
@@ -223,6 +244,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
           {!multiPay ? (
             <select className="input mt-3" value={singlePayer} onChange={(e) => setSinglePayer(e.target.value)}>
               {members.map((m) => <option key={m.id} value={m.id}>{m.display_name}{m.id === me?.id ? " (you)" : ""}</option>)}
+              {pot && <option value={pot.id}>💰 Group pot</option>}
             </select>
           ) : (
             <div className="mt-3 space-y-2">
@@ -302,6 +324,18 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
             )}
           </div>
         </div>
+        )}
+
+        {!expense && (
+          <div>
+            <label className="label" htmlFor="repeat">Repeat</label>
+            <select id="repeat" className="input" value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
+              <option value="">Doesn't repeat</option>
+              <option value="week">Every week</option>
+              <option value="month">Every month (rent, bills, subscriptions)</option>
+            </select>
+            {repeat && <p className="mt-1 text-xs text-slate-500">TripSplit adds it again with the same split every {repeat}, starting from {date}. Stop it any time on the Expenses page.</p>}
+          </div>
         )}
 
         <div>

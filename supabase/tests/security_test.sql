@@ -315,3 +315,41 @@ select pg_temp.expect_error($$select public.set_zelle((select trip from ids), 'n
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
 select pg_temp.expect_error($$select public.set_zelle((select trip from ids), 'a@b.co')$$, 'Not allowed');
 reset role;
+-- Group pot
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.expect_error($$select public.create_group_pot((select trip from ids))$$, 'Only an organizer');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into ctx select 'pot', public.create_group_pot((select trip from ids))::text;
+do $$ begin assert (select public.create_group_pot((select trip from ids)))::text = (select v from ctx where k='pot'), 'pot is created once'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.pot_transfer((select trip from ids), (select sarah from ids), 5000, 'chip_in', null);
+select pg_temp.expect_error($$select public.pot_transfer((select trip from ids), (select alex from ids), 5000, 'chip_in', null)$$, 'your own money');
+select pg_temp.expect_error($$select public.pot_transfer((select trip from ids), (select sarah from ids), 1000, 'refund', null)$$, 'Only an organizer');
+select pg_temp.expect_error($$select public.pot_transfer((select trip from ids), (select v::uuid from ctx where k='pot'), 1000, 'chip_in', null)$$, 'Pick someone');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.pot_transfer((select trip from ids), (select sarah from ids), 1000, 'refund', null);
+do $$ begin assert (select count(*) from expenses where pot_transfer and deleted_at is null) = 2, 'two pot transfers'; end $$;
+reset role;
+select pg_temp.expect_error($$update trip_members set user_id = '00000000-0000-0000-0000-00000000000c' where id = (select v::uuid from ctx where k='pot')$$, 'cannot be joined');
+do $$ begin assert (select sum(balance_cents) from public._trip_balances((select trip from ids))) = 0, 'balances still sum to zero with a pot'; end $$;
+
+-- Recurring expenses
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into ctx select 'rule', public.create_recurring_expense((select trip from ids), 'Rent', 30000, 'lodging', null, 'equal',
+  (select jsonb_build_array(jsonb_build_object('member_id',alex,'amount_cents',30000)) from ids),
+  (select jsonb_build_array(jsonb_build_object('member_id',alex,'share_cents',15000),jsonb_build_object('member_id',sarah,'share_cents',15000)) from ids),
+  'month', (current_date - interval '75 days')::date)::text;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select 'recurring added' t, public.run_recurring_expenses((select trip from ids)); -- 2 (one and two months after the start)
+do $$ begin assert (select public.run_recurring_expenses((select trip from ids))) = 0, 'running again adds nothing'; end $$;
+do $$ begin assert (select count(*) from expenses where description = 'Rent' and created_by = '00000000-0000-0000-0000-00000000000a') = 2, 'repeats belong to the rule creator'; end $$;
+select pg_temp.expect_error($$select public.stop_recurring_expense((select v::uuid from ctx where k='rule'))$$, 'Only the person');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.expect_error($$select public.create_recurring_expense((select trip from ids), 'X', 100, 'other', null, 'equal', '[]', '[]', 'week', current_date)$$, 'Not allowed');
+do $$ begin assert (select count(*) from recurring_expenses) = 0, 'outsiders see no repeats'; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.stop_recurring_expense((select v::uuid from ctx where k='rule'));
+do $$ begin assert not (select active from recurring_expenses where id = (select v::uuid from ctx where k='rule')), 'stopped'; end $$;
+reset role;

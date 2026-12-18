@@ -50,3 +50,21 @@ export function handleError(app: PayLink["app"], v: string): string | null {
   if (app === "paypal" && !/^[A-Za-z0-9]{1,30}$/.test(v)) return "Use the name from your paypal.me link (letters and numbers).";
   return null;
 }
+
+/** A friendly reminder to text or email someone who owes you, with your pay links filled in. */
+export function reminderMessage(opts: { debtor: string; me: PayHandles & { zelle?: string | null }; cents: number; currency: string; tripName: string; tripUrl: string }) {
+  const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: opts.currency }).format(opts.cents / 100);
+  const links = payLinks(opts.me, opts.cents, opts.currency, opts.tripName).map((l) => `${l.label}: ${l.href}`);
+  if (opts.me.zelle) links.push(`Zelle: ${formatZelle(opts.me.zelle)}`);
+  const first = opts.debtor.trim().split(/\s+/)[0] || "there";
+  const body = [
+    `Hi ${first}! Quick reminder from ${opts.tripName}: you owe me ${amount} on TripSplit.`,
+    links.length ? `\nYou can pay me here:\n${links.join("\n")}` : "",
+    `\nOnce you've paid, tap "I paid" so I can confirm it: ${opts.tripUrl}`,
+    "Thanks!",
+  ].filter(Boolean).join("\n");
+  return { subject: `${opts.tripName}: ${amount} reminder`, body };
+}
+
+export const smsHref = (body: string) => `sms:?&body=${encodeURIComponent(body)}`;
+export const mailHref = (subject: string, body: string) => `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
