@@ -72,7 +72,7 @@ export default function Analytics() {
                 <XAxis type="number" tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" />
                 <YAxis type="category" dataKey="name" width={105} fontSize={11} stroke="#475569" />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "#F8FAFC" }} />
-                <Bar dataKey="cents" name="Spent" radius={[0, 6, 6, 0]}>
+                <Bar isAnimationActive={false} dataKey="cents" name="Spent" radius={[0, 6, 6, 0]}>
                   {byCategory.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
                 </Bar>
               </BarChart>
@@ -91,8 +91,8 @@ export default function Analytics() {
                   <YAxis tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
                   <Tooltip formatter={(v) => money(Number(v))} />
                   <Legend />
-                  <Line type="monotone" dataKey="cents" name="That day" stroke="#2563EB" strokeWidth={2.5} dot={{ r: 3 }} />
-                  <Line type="monotone" dataKey="running" name="Running total" stroke="#10B981" strokeWidth={2.5} dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="cents" name="That day" stroke="#2563EB" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="running" name="Running total" stroke="#10B981" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -111,8 +111,8 @@ export default function Analytics() {
                 <YAxis tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "#F8FAFC" }} />
                 <Legend />
-                <Bar dataKey="paid" name="Paid" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="share" name="Their share" fill="#10B981" radius={[6, 6, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="paid" name="Paid" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="share" name="Their share" fill="#10B981" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

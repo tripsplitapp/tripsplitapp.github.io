@@ -125,7 +125,7 @@ html.dark .bg-violet-100 { background-color: rgb(139 92 246 / .28); } html.dark 
 html.dark .bg-cyan-100 { background-color: rgb(6 182 212 / .28); } html.dark .text-cyan-700 { color: #A5F3FC; }
 /* Charts */
 html.dark .recharts-cartesian-grid line { stroke: #1E293B; }
-html.dark .recharts-cartesian-axis-tick text, html.dark .recharts-cartesian-axis-tick tspan { fill: #94A3B8; stroke: none; }
+html.dark .recharts-cartesian-axis-tick-value { fill: #A5B4C8 !important; }
 html.dark .recharts-tooltip-cursor { fill: #1E293B; }
 html.dark .recharts-default-tooltip { background-color: #111A2E !important; border-color: #334155 !important; }
 }
