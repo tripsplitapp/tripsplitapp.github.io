@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Lock } from "lucide-react";
+import { BarChart3, Lock } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import { hasFeature, useAuth } from "@/lib/auth";
 import { EmptyState, formatDate, PageHeader, Stat } from "@/components/ui";
@@ -14,7 +14,7 @@ function Locked({ title }: { title: string }) {
     <div className="card flex flex-col items-center justify-center p-8 text-center">
       <Lock className="text-slate-400" />
       <h3 className="mt-2 font-bold">{title}</h3>
-      <p className="mt-1 text-sm text-slate-500">Detailed analytics are part of Premium.</p>
+      <p className="mt-1 text-sm text-slate-500">This chart is part of Premium.</p>
       <Link to="/pricing" className="btn-primary mt-4 py-2">See plans</Link>
     </div>
   );
@@ -26,10 +26,12 @@ export default function Analytics() {
   if (!trip) return null;
   const advanced = hasFeature(plan, "advanced_analytics");
   const money = (c: number) => formatMoney(c, trip.currency);
+  // Axis labels: whole amounts, so they fit on a phone.
+  const short = (c: number) => money(c).replace(/[.,]00$/, "");
   const total = expenses.reduce((a, e) => a + e.amount_cents, 0);
 
   if (expenses.length === 0) {
-    return <div className="space-y-6"><PageHeader title="Budget & analytics" /><BudgetTracker /><EmptyState icon={<Lock />} title="No spending yet" body="Charts appear once your group adds expenses." /></div>;
+    return <div className="space-y-6"><PageHeader title="Budget & stats" /><BudgetTracker /><EmptyState icon={<BarChart3 />} title="No spending yet" body="Charts appear once your group adds expenses." /></div>;
   }
 
   const byCategory = CATEGORIES.map((c) => ({ name: c.label, cents: expenses.filter((e) => e.category === c.id).reduce((a, e) => a + e.amount_cents, 0) }))
@@ -50,8 +52,8 @@ export default function Analytics() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Budget & analytics" subtitle={`Where the money went on ${trip.name}`} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <PageHeader title="Budget & stats" subtitle={`Where the money went on ${trip.name}`} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Total spent" value={money(total)} />
         <Stat label="Per person" value={money(Math.round(total / Math.max(members.length, 1)))} hint="Average share" />
         <Stat label="Per day" value={money(Math.round(total / tripDays))} hint={`${tripDays}-day trip`} />
@@ -65,10 +67,10 @@ export default function Analytics() {
           <h2 className="font-bold">Spending by category</h2>
           <div className="mt-4 h-72">
             <ResponsiveContainer>
-              <BarChart data={byCategory} layout="vertical" margin={{ left: 10, right: 20 }}>
+              <BarChart data={byCategory} layout="vertical" margin={{ left: 0, right: 20 }}>
                 <CartesianGrid horizontal={false} stroke="#F1F5F9" />
-                <XAxis type="number" tickFormatter={(v) => money(Number(v))} fontSize={11} stroke="#94A3B8" />
-                <YAxis type="category" dataKey="name" width={120} fontSize={12} stroke="#475569" />
+                <XAxis type="number" tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" />
+                <YAxis type="category" dataKey="name" width={105} fontSize={11} stroke="#475569" />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "#F8FAFC" }} />
                 <Bar dataKey="cents" name="Spent" radius={[0, 6, 6, 0]}>
                   {byCategory.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
@@ -86,7 +88,7 @@ export default function Analytics() {
                 <LineChart data={byDay} margin={{ right: 20 }}>
                   <CartesianGrid stroke="#F1F5F9" />
                   <XAxis dataKey="day" fontSize={11} stroke="#94A3B8" />
-                  <YAxis tickFormatter={(v) => money(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
+                  <YAxis tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
                   <Tooltip formatter={(v) => money(Number(v))} />
                   <Legend />
                   <Line type="monotone" dataKey="cents" name="That day" stroke="#2563EB" strokeWidth={2.5} dot={{ r: 3 }} />
@@ -106,7 +108,7 @@ export default function Analytics() {
               <BarChart data={perPerson} margin={{ right: 20 }}>
                 <CartesianGrid vertical={false} stroke="#F1F5F9" />
                 <XAxis dataKey="name" fontSize={12} stroke="#475569" />
-                <YAxis tickFormatter={(v) => money(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
+                <YAxis tickFormatter={(v) => short(Number(v))} fontSize={11} stroke="#94A3B8" width={80} />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "#F8FAFC" }} />
                 <Legend />
                 <Bar dataKey="paid" name="Paid" fill="#2563EB" radius={[6, 6, 0, 0]} />

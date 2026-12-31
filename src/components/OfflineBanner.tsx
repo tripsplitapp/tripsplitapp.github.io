@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CloudOff, CloudUpload, X } from "lucide-react";
 import { discardQueued, onQueueChange, readQueue, type QueuedExpense } from "@/lib/offline";
 import type { TripData } from "@/lib/useTrip";
@@ -7,7 +7,9 @@ import type { TripData } from "@/lib/useTrip";
 export default function OfflineBanner({ t }: { t: TripData }) {
   const tripId = t.trip?.id;
   const [queue, setQueue] = useState<QueuedExpense[]>(() => readQueue());
-  useEffect(() => onQueueChange(() => { setQueue(readQueue()); void t.reload(); }), []);
+  const reload = useRef(t.reload);
+  reload.current = t.reload; // the listener below outlives a switch to another trip
+  useEffect(() => onQueueChange(() => { setQueue(readQueue()); void reload.current(); }), []);
   const mine = queue.filter((q) => q.trip_id === tripId);
   if (!t.offline && mine.length === 0) return null;
 

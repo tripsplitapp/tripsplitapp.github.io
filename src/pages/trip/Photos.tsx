@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, ImagePlus, Images, Trash2 } from "lucide-react";
-import { EmptyState, Modal, Spinner, timeAgo, useToast } from "@/components/ui";
+import { EmptyState, Modal, Spinner, timeAgo, useConfirm, useToast } from "@/components/ui";
 import { shrink } from "@/lib/receipts";
 import { errorMessage, reportError, rpc, supabase } from "@/lib/supabase";
 import type { TripPhoto } from "@/lib/types";
@@ -30,6 +30,7 @@ export function useSignedUrls(paths: string[]) {
 export function Photos() {
   const { trip, photos, me, isOrganizer, memberName, reload } = useTripContext();
   const toast = useToast();
+  const confirm = useConfirm();
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [caption, setCaption] = useState("");
   const [open, setOpen] = useState<number | null>(null);
@@ -67,6 +68,7 @@ export function Photos() {
   }
 
   async function remove(p: TripPhoto) {
+    if (!(await confirm({ title: "Delete this photo?", body: "It will be gone for everyone in the trip.", action: "Delete" }))) return;
     try {
       const path = await rpc<string>("delete_trip_photo", { p_photo: p.id });
       await supabase.storage.from(BUCKET).remove([path]);
@@ -89,7 +91,7 @@ export function Photos() {
           </label>
         )}
       </div>
-      {me && <input className="input mb-4" maxLength={300} placeholder="Caption for the next photos you add (optional)" value={caption} onChange={(e) => setCaption(e.target.value)} />}
+      {me && <input className="input mb-4" maxLength={300} aria-label="Photo caption" placeholder="Caption for the next photos you add (optional)" value={caption} onChange={(e) => setCaption(e.target.value)} />}
 
       {photos.length === 0 ? (
         <EmptyState icon={<Images size={28} />} title="No photos yet" body="Add the first ones. You can pick lots at once, and big phone photos are shrunk automatically." />

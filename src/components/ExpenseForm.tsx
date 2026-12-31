@@ -7,7 +7,7 @@ import { splitWeighted, tripNights } from "@/lib/split";
 import { enqueueExpense, isNetworkError } from "@/lib/offline";
 import { Camera, X } from "lucide-react";
 import type { Expense, Member, Trip } from "@/lib/types";
-import { ErrorBox, Modal, Spinner, todayISO, useToast } from "./ui";
+import { ErrorBox, formatDate, Modal, Spinner, todayISO, useToast } from "./ui";
 
 interface Props {
   open: boolean;
@@ -242,7 +242,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
             </label>
           </div>
           {!multiPay ? (
-            <select className="input mt-3" value={singlePayer} onChange={(e) => setSinglePayer(e.target.value)}>
+            <select className="input mt-3" aria-label="Who paid" value={singlePayer} onChange={(e) => setSinglePayer(e.target.value)}>
               {members.map((m) => <option key={m.id} value={m.id}>{m.display_name}{m.id === me?.id ? " (you)" : ""}</option>)}
               {pot && <option value={pot.id}>💰 Group pot</option>}
             </select>
@@ -251,7 +251,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
               {members.map((m) => (
                 <div key={m.id} className="flex items-center gap-3">
                   <span className="flex-1 text-sm">{m.display_name}{m.id === me?.id ? " (you)" : ""}</span>
-                  <input className="input w-32 text-right" inputMode="decimal" placeholder="0.00" value={payerAmounts[m.id] ?? ""}
+                  <input className="input w-32 text-right" inputMode="decimal" placeholder="0.00" aria-label={`Paid by ${m.display_name}`} value={payerAmounts[m.id] ?? ""}
                     onChange={(e) => setPayerAmounts((p) => ({ ...p, [m.id]: e.target.value }))} />
                 </div>
               ))}
@@ -300,11 +300,11 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
                     </div>
                   )}
                   {included.has(m.id) && splitType === "exact" && !byNights && (
-                    <input className="input w-32 text-right" inputMode="decimal" placeholder="0.00" value={exact[m.id] ?? ""} onChange={(e) => setExact((x) => ({ ...x, [m.id]: e.target.value }))} />
+                    <input className="input w-32 text-right" inputMode="decimal" placeholder="0.00" aria-label={`Share for ${m.display_name}`} value={exact[m.id] ?? ""} onChange={(e) => setExact((x) => ({ ...x, [m.id]: e.target.value }))} />
                   )}
                   {included.has(m.id) && splitType === "percent" && (
                     <div className="flex items-center gap-1">
-                      <input className="input w-20 text-right" inputMode="decimal" placeholder="0" value={percent[m.id] ?? ""} onChange={(e) => setPercent((x) => ({ ...x, [m.id]: e.target.value }))} />
+                      <input className="input w-20 text-right" inputMode="decimal" placeholder="0" aria-label={`Percent for ${m.display_name}`} value={percent[m.id] ?? ""} onChange={(e) => setPercent((x) => ({ ...x, [m.id]: e.target.value }))} />
                       <span className="text-sm text-slate-500">%</span>
                     </div>
                   )}
@@ -334,7 +334,7 @@ function ExpenseFormInner({ onClose, trip, members, me, expense, onSaved, prefil
               <option value="week">Every week</option>
               <option value="month">Every month (rent, bills, subscriptions)</option>
             </select>
-            {repeat && <p className="mt-1 text-xs text-slate-500">TripSplit adds it again with the same split every {repeat}, starting from {date}. Stop it any time on the Expenses page.</p>}
+            {repeat && <p className="mt-1 text-xs text-slate-500">TripSplit adds it again with the same split every {repeat}, starting from {formatDate(date)}. Stop it any time on the Expenses page.</p>}
           </div>
         )}
 

@@ -21,8 +21,9 @@ const KIND_COLOR: Record<StayKind, string> = {
   hotel: "#2563EB", resort: "#10B981", motel: "#F59E0B", guest_house: "#8B5CF6", hostel: "#EC4899", apartment: "#64748B",
 };
 
+const MILES: Record<number, string> = { 1: "0.6", 2: "1.2", 5: "3", 10: "6", 20: "12" };
 function fmtKm(km: number) {
-  return km < 1 ? `${Math.round(km * 1000)} m away` : `${km.toFixed(1)} km away`;
+  return `${(km / 1.609).toFixed(1)} mi (${km.toFixed(1)} km) away`;
 }
 
 export default function Stays() {
@@ -102,7 +103,7 @@ export default function Stays() {
         <div className="sm:w-40">
           <label className="label" htmlFor="stay-r">Within</label>
           <select id="stay-r" className="input" value={radius} onChange={(e) => { const km = Number(e.target.value); setRadius(km); if (place) run(query, km); }}>
-            {[1, 2, 5, 10, 20].map((k) => <option key={k} value={k}>{k} km</option>)}
+            {[1, 2, 5, 10, 20].map((k) => <option key={k} value={k}>{MILES[k]} mi ({k} km)</option>)}
           </select>
         </div>
         <button className="btn-primary" disabled={loading || !query.trim()}>
@@ -138,7 +139,7 @@ export default function Stays() {
           <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
             <div className="order-2 lg:order-1">
               <p className="mb-3 text-sm text-slate-500">
-                {shown.length} {shown.length === 1 ? "place" : "places"} within {radius} km of {area}
+                {shown.length} {shown.length === 1 ? "place" : "places"} within {MILES[radius]} mi of {area}
                 {loading && <span className="ml-2 inline-block align-middle"><Spinner /></span>}
               </p>
               {shown.length === 0 ? (

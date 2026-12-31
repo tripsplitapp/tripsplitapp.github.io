@@ -4,7 +4,7 @@ import { Check, Copy, Crown, Link2, LogOut, Pencil, RefreshCw, Trash2, UserPlus,
 import { formatMoney, parseMoneyToCents } from "@shared/money.ts";
 import { errorMessage, rpc, supabase } from "@/lib/supabase";
 import type { Member } from "@/lib/types";
-import { Avatar, ErrorBox, formatDate, Modal, PageHeader, Spinner, timeAgo, useToast } from "@/components/ui";
+import { Avatar, ErrorBox, formatDate, Modal, PageHeader, Spinner, plural, timeAgo, useConfirm, useToast } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
 
 interface Invitation { id: string; expires_at: string; max_uses: number; uses: number; revoked_at: string | null; created_at: string }
@@ -13,6 +13,7 @@ export default function Members() {
   const t = useTripContext();
   const { trip, me, members, joinRequests, isOrganizer, balances, memberName } = t;
   const toast = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -43,6 +44,13 @@ export default function Members() {
     void run("add", () => rpc("add_member", { p_trip: trip.id, p_name: newName }), `${newName.trim()} added`).then(() => setNewName(""));
   };
 
+  const leave = async () => {
+    if (!me || !(await confirm({ title: "Leave this trip?", body: `You won't be able to see ${trip.name} unless you join again.`, action: "Leave trip" }))) return;
+    setBusy("leave");
+    try { await rpc("remove_member", { p_member: me.id }); toast("You left the trip"); navigate("/trips"); }
+    catch (e) { toast(errorMessage(e), "error"); } finally { setBusy(null); }
+  };
+
   const createLink = () => run("link", async () => {
     const token = await rpc<string>("create_invitation", { p_trip: trip.id, p_hours: 168, p_max_uses: 20 });
     setInviteLink(`${window.location.origin}${import.meta.env.BASE_URL}invite/${token}`);
@@ -51,7 +59,7 @@ export default function Members() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Members" subtitle={`${members.length} people in this trip`}
+      <PageHeader title="Members" subtitle={`${plural(members.length, "person", "people")} in this trip`}
         actions={isOrganizer && <button className="btn-secondary" onClick={() => setEditOpen(true)}><Pencil size={16} /> Trip settings</button>} />
 
       {isOrganizer && joinRequests.length > 0 && (
@@ -65,12 +73,14 @@ export default function Members() {
                   <div className="font-semibold">{r.display_name}</div>
                   <div className="text-xs text-slate-500">{r.claim_member_id ? `Says they are ${memberName(r.claim_member_id)}` : "New member"} · {timeAgo(r.created_at)}</div>
                 </div>
+                <div className="flex w-full gap-2 whitespace-nowrap sm:w-auto max-sm:[&>button]:flex-1">
                 <button className="btn-green py-2" disabled={!!busy} onClick={() => void run(r.id, () => rpc("decide_join_request", { p_request: r.id, p_approve: true }), `${r.display_name} approved`)}>
                   {busy === r.id ? <Spinner /> : <Check size={16} />} Approve
                 </button>
                 <button className="btn-secondary py-2" disabled={!!busy} onClick={() => void run(r.id + "x", () => rpc("decide_join_request", { p_request: r.id, p_approve: false }), "Request declined")}>
                   <X size={16} /> Decline
                 </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -94,8 +104,8 @@ export default function Members() {
                 </div>
               </div>
               {active && (isOrganizer || m.id === me?.id) && (
-                <div className="flex flex-wrap gap-1">
-                  <button className="btn-ghost px-2.5 py-2" title="Rename" onClick={() => { setRename(m); setRenameValue(m.display_name); }}><Pencil size={15} /></button>
+                <div className={`flex gap-1 ${isOrganizer && m.user_id && m.id !== me?.id ? "w-full pl-10 sm:w-auto sm:pl-0" : ""}`}>
+                  <button className="btn-ghost px-2.5 py-2" title="Rename" aria-label={`Rename ${m.display_name}`} onClick={() => { setRename(m); setRenameValue(m.display_name); }}><Pencil size={15} /></button>
                   {isOrganizer && m.user_id && m.id !== me?.id && (
                     <button className="btn-ghost px-2.5 py-2 text-xs" disabled={!!busy}
                       onClick={() => void run(m.id + "r", () => rpc("set_member_role", { p_member: m.id, p_role: m.role === "organizer" ? "member" : "organizer" }), "Role updated")}>
@@ -103,8 +113,8 @@ export default function Members() {
                     </button>
                   )}
                   {isOrganizer && m.id !== me?.id && (
-                    <button className="btn-ghost px-2.5 py-2 text-red-600" title="Remove" disabled={!!busy}
-                      onClick={() => void run(m.id + "d", () => rpc("remove_member", { p_member: m.id }), `${m.display_name} removed`)}><Trash2 size={15} /></button>
+                    <button className="btn-ghost px-2.5 py-2 text-red-600" title="Remove" aria-label={`Remove ${m.display_name}`} disabled={!!busy}
+                      onClick={async () => { if (await confirm({ title: `Remove ${m.display_name}?`, body: "They won't be able to see this trip any more. You can only remove people who aren't part of any expense or payment.", action: "Remove" })) void run(m.id + "d", () => rpc("remove_member", { p_member: m.id }), `${m.display_name} removed`); }}><Trash2 size={15} /></button>
                   )}
                 </div>
               )}
@@ -113,7 +123,7 @@ export default function Members() {
         })}
         {isOrganizer && active && (
           <form onSubmit={addMember} className="flex gap-2 p-4">
-            <input className="input" placeholder="Add someone by name" maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <input className="input" aria-label="Name of the person to add" placeholder="Add someone by name" maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} />
             <button className="btn-primary" disabled={busy === "add" || !newName.trim()}>{busy === "add" ? <Spinner /> : <UserPlus size={16} />} Add</button>
           </form>
         )}
@@ -125,8 +135,8 @@ export default function Members() {
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl bg-slate-50 p-4">
               <div className="text-sm font-semibold">4-letter code: <span className="font-display text-lg tracking-[0.25em] text-brand">{trip.invite_code}</span></div>
-              <p className="mt-1 text-xs text-slate-500">{trip.require_approval ? "People who use the code need your approval." : "Approval is OFF: anyone with the code joins instantly."}</p>
-              <button className="btn-secondary mt-3 py-2" disabled={!!busy} onClick={() => void run("code", () => rpc("regenerate_invite_code", { p_trip: trip.id }), "New code created; the old one no longer works")}>
+              <p className="mt-1 text-xs text-slate-500">{trip.require_approval ? "People who use the code need your approval." : "Approval is off: anyone with the code joins right away."}</p>
+              <button className="btn-secondary mt-3 py-2" disabled={!!busy} onClick={async () => { if (await confirm({ title: "Get a new code?", body: `${trip.invite_code} will stop working right away, including links and QR codes you've already shared.`, action: "Get a new code" })) void run("code", () => rpc("regenerate_invite_code", { p_trip: trip.id }), "New code created. The old one no longer works."); }}>
                 <RefreshCw size={15} /> New code
               </button>
             </div>
@@ -141,7 +151,7 @@ export default function Members() {
               <p className="text-xs font-semibold text-brand-dark">Copy this link now. For security it's only shown once.</p>
               <div className="mt-2 flex gap-2">
                 <input readOnly className="input font-mono text-xs" value={inviteLink} onFocus={(e) => e.target.select()} />
-                <button className="btn-primary" onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => toast("Link copied"))}><Copy size={15} /></button>
+                <button className="btn-primary" onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => toast("Link copied"), () => toast("Couldn't copy. Select the link and copy it.", "error"))} aria-label="Copy link"><Copy size={15} /></button>
               </div>
             </div>
           )}
@@ -165,14 +175,14 @@ export default function Members() {
 
       {me && active && (
         <button className="btn-ghost text-red-600" disabled={!!busy}
-          onClick={() => void run("leave", () => rpc("remove_member", { p_member: me.id }), "You left the trip").then(() => navigate("/trips"))}>
+          onClick={() => void leave()}>
           <LogOut size={16} /> Leave this trip
         </button>
       )}
 
       <Modal open={!!rename} onClose={() => setRename(null)} title="Rename member">
         <form onSubmit={(e) => { e.preventDefault(); if (rename) void run("rename", () => rpc("rename_member", { p_member: rename.id, p_name: renameValue }), "Name updated").then(() => setRename(null)); }} className="space-y-4">
-          <input className="input" maxLength={60} required value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus />
+          <input className="input" aria-label="Name" maxLength={60} required value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus />
           <div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={() => setRename(null)}>Cancel</button><button className="btn-primary">Save</button></div>
         </form>
       </Modal>
@@ -214,13 +224,13 @@ function TripSettings({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Modal open={open} onClose={onClose} title="Trip settings">
       <form onSubmit={save} className="space-y-4">
-        <div><label className="label">Trip name</label><input className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><label className="label">Destination</label><input className="input" required maxLength={120} value={destination} onChange={(e) => setDestination(e.target.value)} /></div>
+        <div><label className="label" htmlFor="ts-name">Trip name</label><input id="ts-name" className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div><label className="label" htmlFor="ts-dest">Destination</label><input id="ts-dest" className="input" required maxLength={120} value={destination} onChange={(e) => setDestination(e.target.value)} /></div>
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label">Start</label><input type="date" className="input" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
-          <div><label className="label">End</label><input type="date" className="input" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
+          <div><label className="label" htmlFor="ts-start">Start</label><input id="ts-start" type="date" className="input" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
+          <div><label className="label" htmlFor="ts-end">End</label><input id="ts-end" type="date" className="input" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
         </div>
-        <div><label className="label">Budget ({trip.currency})</label><input className="input" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Optional" /></div>
+        <div><label className="label" htmlFor="ts-budget">Budget ({trip.currency})</label><input id="ts-budget" className="input" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Optional" /></div>
         <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
           <input type="checkbox" className="mt-1 accent-brand" checked={requireApproval} onChange={(e) => setRequireApproval(e.target.checked)} />
           <span><b>Approve people who join with the code</b><span className="block text-xs text-slate-500">If off, anyone who knows the 4-letter code can see this trip's expenses.</span></span>

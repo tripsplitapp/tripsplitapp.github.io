@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Camera, Copy, Crown, Flame, PartyPopper, Receipt, Share2, Trophy, Users } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
-import { formatDate, useToast } from "@/components/ui";
+import { formatDate, plural, useToast } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
 import { useSignedUrls } from "./Photos";
 
@@ -37,12 +37,12 @@ export default function Recap() {
   if (photographer) highlights.push({ icon: <Camera />, title: "Trip photographer", body: `${memberName(photographer[0])}, ${photographer[1]} photo${photographer[1] === 1 ? "" : "s"}` });
 
   const text = [
-    `${trip.name} — ${trip.destination}`,
-    `${formatDate(trip.start_date)} – ${formatDate(trip.end_date)} · ${members.length} people · ${days} days`,
+    `${trip.name} · ${trip.destination}`,
+    `${formatDate(trip.start_date)} – ${formatDate(trip.end_date)} · ${plural(members.length, "person", "people")} · ${plural(days, "day")}`,
     `Total spent: ${money(total)} (${members.length ? money(Math.round(total / members.length)) : "–"} per person)`,
     ...highlights.map((h) => `${h.title}: ${h.body}`),
     debts.length ? `Still to settle: ${debts.length} payment${debts.length === 1 ? "" : "s"}` : "Everyone is settled up!",
-    "Made with TripSplit · tripsplitapp.github.io",
+    "Made with TripSplit · trackmybuck.com",
   ].join("\n");
 
   const share = async () => {
@@ -53,7 +53,7 @@ export default function Recap() {
   };
 
   const Stat = ({ label, value }: { label: string; value: string }) => (
-    <div className="rounded-2xl bg-white/15 p-4 text-center"><div className="font-display text-2xl font-extrabold sm:text-3xl">{value}</div><div className="text-xs uppercase tracking-wide opacity-80">{label}</div></div>
+    <div className="rounded-2xl bg-white/15 p-4 text-center"><div className="font-display text-xl font-extrabold sm:text-3xl">{value}</div><div className="text-xs uppercase tracking-wide opacity-80">{label}</div></div>
   );
 
   return (
@@ -61,7 +61,7 @@ export default function Recap() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to=".." relative="path" className="btn-ghost"><ArrowLeft size={16} /> Back to trip</Link>
         <div className="flex gap-2">
-          <button className="btn-secondary" onClick={() => void navigator.clipboard.writeText(text).then(() => toast("Recap copied"))}><Copy size={16} /> Copy text</button>
+          <button className="btn-secondary" onClick={() => void navigator.clipboard.writeText(text).then(() => toast("Recap copied"), () => toast("Couldn't copy. Try again.", "error"))}><Copy size={16} /> Copy text</button>
           <button className="btn-primary" onClick={() => void share()}><Share2 size={16} /> Share recap</button>
         </div>
       </div>
@@ -74,13 +74,13 @@ export default function Recap() {
           <Stat label="spent together" value={money(total)} />
           <Stat label="per person" value={members.length ? money(Math.round(total / members.length)) : "–"} />
           <Stat label={days === 1 ? "day" : "days"} value={String(days)} />
-          <Stat label="photos" value={String(photos.length)} />
+          <Stat label={photos.length === 1 ? "photo" : "photos"} value={String(photos.length)} />
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           <span className="rounded-full bg-white/15 px-3 py-1"><Users size={13} className="mr-1 inline" />{members.map((m) => m.display_name).join(", ")}</span>
-          <span className="rounded-full bg-white/15 px-3 py-1">{expenses.length} expenses</span>
-          {itinerary.length > 0 && <span className="rounded-full bg-white/15 px-3 py-1">{itinerary.length} plans</span>}
-          {polls.length > 0 && <span className="rounded-full bg-white/15 px-3 py-1">{polls.length} polls</span>}
+          <span className="rounded-full bg-white/15 px-3 py-1">{plural(expenses.length, "expense")}</span>
+          {itinerary.length > 0 && <span className="rounded-full bg-white/15 px-3 py-1">{plural(itinerary.length, "plan")}</span>}
+          {polls.length > 0 && <span className="rounded-full bg-white/15 px-3 py-1">{plural(polls.length, "poll")}</span>}
         </div>
       </section>
 

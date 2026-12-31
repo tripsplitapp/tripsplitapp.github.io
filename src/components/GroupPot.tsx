@@ -3,7 +3,7 @@ import { HandCoins, PiggyBank, Trash2, Undo2 } from "lucide-react";
 import { formatMoney, parseMoneyToCents } from "@shared/money.ts";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { TripData } from "@/lib/useTrip";
-import { formatDate, Modal, Spinner, useToast } from "./ui";
+import { formatDate, Modal, Spinner, useConfirm, useToast } from "./ui";
 
 /**
  * The group pot (kitty). Everyone chips in up front; shared costs are then paid "by the group pot".
@@ -12,6 +12,7 @@ import { formatDate, Modal, Spinner, useToast } from "./ui";
 export default function GroupPot({ t }: { t: TripData }) {
   const { trip, pot, me, isOrganizer, potTransfers, expenses, balances, debts, memberName } = t;
   const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [chipIn, setChipIn] = useState(false);
   const [confirmRefund, setConfirmRefund] = useState(false);
@@ -58,7 +59,7 @@ export default function GroupPot({ t }: { t: TripData }) {
           <h2 className="flex items-center gap-2 text-lg font-bold"><PiggyBank size={18} className="text-brand" /> Group pot</h2>
           <p className="mt-0.5 text-sm text-slate-500">To pay from the pot, pick <b>💰 Group pot</b> under "Who paid?" when you add an expense.</p>
         </div>
-        <div className="text-right">
+        <div className="sm:text-right">
           <div className={`font-display text-3xl font-extrabold ${left < 0 ? "text-rose-600" : "text-emerald-600"}`}>{money(Math.abs(left))}</div>
           <div className="text-xs font-semibold text-slate-500">{left < 0 ? "overspent" : "left in the pot"}</div>
         </div>
@@ -102,7 +103,7 @@ export default function GroupPot({ t }: { t: TripData }) {
                   <b className={into ? "text-emerald-600" : ""}>{into ? "+" : "−"}{money(e.amount_cents)}</b>
                   {active && canDelete && (
                     <button className="btn-ghost p-1.5" aria-label="Delete" disabled={!!busy}
-                      onClick={() => void run(e.id, () => rpc("delete_expense", { p_expense: e.id }), "Removed from the pot")}><Trash2 size={14} /></button>
+                      onClick={async () => { if (await confirm({ title: "Remove from the pot?", body: `${money(e.amount_cents)} ${into ? "chipped in by" : "paid back to"} ${memberName(who)} will be taken off the record. Everyone's balances change to match.`, action: "Remove" })) void run(e.id, () => rpc("delete_expense", { p_expense: e.id }), "Removed from the pot"); }}><Trash2 size={14} /></button>
                   )}
                 </li>
               );

@@ -165,7 +165,7 @@ export default function QuickAdd({ t, compact = false }: { t: TripData; compact?
         ) : bubbles}
       </div>
       <form onSubmit={submit} className="flex gap-2 border-t border-slate-100 p-3">
-        <input className="input" placeholder="e.g. Sarah paid $150 for the hotel split with everyone" value={input} onChange={(e) => setInput(e.target.value)} maxLength={300} />
+        <input className="input" aria-label="Message" placeholder="e.g. Sarah paid $150 for the hotel split with everyone" value={input} onChange={(e) => setInput(e.target.value)} maxLength={300} />
         <button className="btn-primary px-4" disabled={!input.trim()} aria-label="Send"><Send size={16} /></button>
       </form>
     </div>

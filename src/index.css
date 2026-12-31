@@ -35,6 +35,14 @@ h1, h2, h3 { @apply font-display tracking-tight; }
 
 @utility chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 
+/* iPhones zoom the whole page in when a field with text smaller than 16px is tapped. */
+@media (pointer: coarse) {
+  input:not(.text-lg, .text-2xl), select, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
 .fade-in { animation: fade-in .25s ease-out both; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -48,7 +56,9 @@ h1, h2, h3 { @apply font-display tracking-tight; }
 /* ---------- Dark mode ----------
    The toggle in the header puts .dark on <html>. Rather than adding dark: classes to every component,
    the light colours the app uses are swapped here for dark equivalents. Colours on photos and on
-   brand-coloured buttons (text-white, bg-white/xx overlays) are left alone on purpose. */
+   brand-coloured buttons (text-white, bg-white/xx overlays) are left alone on purpose.
+   Screen only: printed pages always use the light colours, so a report printed from dark mode is readable. */
+@media screen {
 html.dark { color-scheme: dark; }
 html.dark body { background-color: #0B1220; color: #E2E8F0; }
 html.dark .bg-canvas { background-color: #0B1220; }
@@ -91,4 +101,31 @@ html.dark .from-brand-50 { --tw-gradient-from: rgb(37 99 235 / .18); }
 html.dark .to-mint-50 { --tw-gradient-to: rgb(16 185 129 / .14); }
 html.dark .shadow-card { --tw-shadow: 0 1px 2px rgb(0 0 0 / .3); }
 html.dark .leaflet-container { filter: brightness(.85) contrast(1.05); }
-@media print { html.dark body { background: #fff !important; color: #0F172A; } }
+html.dark .bg-rose-50\/60, html.dark .bg-rose-50\/50, html.dark .hover\:bg-red-50:hover { background-color: rgb(244 63 94 / .12); }
+html.dark .bg-amber-50\/40 { background-color: rgb(245 158 11 / .08); }
+html.dark .bg-sky-50 { background-color: rgb(14 165 233 / .14); }
+html.dark .bg-slate-300, html.dark .hover\:bg-slate-200:hover { background-color: #475569; }
+html.dark .bg-ink { background-color: #1E293B; }
+html.dark .border-ink { border-color: #64748B; }
+html.dark .border-amber-200 { border-color: rgb(245 158 11 / .4); }
+html.dark .border-red-200, html.dark .border-rose-200 { border-color: rgb(244 63 94 / .4); }
+html.dark .border-emerald-200 { border-color: rgb(16 185 129 / .4); }
+html.dark .text-red-700 { color: #FDA4AF; }
+html.dark .text-emerald-800 { color: #6EE7B7; }
+html.dark .text-amber-600, html.dark .text-amber-500 { color: #FBBF24; }
+html.dark .text-sky-600, html.dark .text-sky-800 { color: #7DD3FC; }
+html.dark .hover\:text-ink:hover { color: #F1F5F9; }
+html.dark .logo-mark { background-color: #fff; border-radius: .75rem; padding: 2px; }
+/* Initials circles */
+html.dark .bg-blue-100 { background-color: rgb(59 130 246 / .28); } html.dark .text-blue-700 { color: #BFDBFE; }
+html.dark .bg-emerald-100 { background-color: rgb(16 185 129 / .28); }
+html.dark .bg-amber-100 { background-color: rgb(245 158 11 / .28); }
+html.dark .bg-rose-100 { background-color: rgb(244 63 94 / .28); }
+html.dark .bg-violet-100 { background-color: rgb(139 92 246 / .28); } html.dark .text-violet-700 { color: #DDD6FE; }
+html.dark .bg-cyan-100 { background-color: rgb(6 182 212 / .28); } html.dark .text-cyan-700 { color: #A5F3FC; }
+/* Charts */
+html.dark .recharts-cartesian-grid line { stroke: #1E293B; }
+html.dark .recharts-cartesian-axis-tick text, html.dark .recharts-cartesian-axis-tick tspan { fill: #94A3B8; stroke: none; }
+html.dark .recharts-tooltip-cursor { fill: #1E293B; }
+html.dark .recharts-default-tooltip { background-color: #111A2E !important; border-color: #334155 !important; }
+}

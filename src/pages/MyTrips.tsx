@@ -5,7 +5,7 @@ import { computeBalances, formatMoney } from "@shared/money.ts";
 import { useAuth } from "@/lib/auth";
 import { errorMessage, supabase } from "@/lib/supabase";
 import type { Trip } from "@/lib/types";
-import { EmptyState, ErrorBox, formatDate, Notice, PageHeader, PageLoader } from "@/components/ui";
+import { EmptyState, ErrorBox, formatDate, Notice, PageHeader, PageLoader, plural } from "@/components/ui";
 import { TravelPhoto } from "./Home";
 
 interface TripCard { trip: Trip; myMemberId: string; memberCount: number; total: number; myBalance: number }
@@ -37,19 +37,20 @@ export default function MyTrips() {
         const tripIds = rows.map((r) => r.trip_id);
         if (tripIds.length === 0) { setCards([]); return; }
         const [members, expenses, payments] = await Promise.all([
-          supabase.from("trip_members").select("id, trip_id, status").in("trip_id", tripIds),
-          supabase.from("expenses").select("id, trip_id, amount_cents, deleted_at, expense_payers(member_id, amount_cents), expense_participants(member_id, share_cents)").in("trip_id", tripIds).is("deleted_at", null),
+          supabase.from("trip_members").select("*").in("trip_id", tripIds),
+          supabase.from("expenses").select("*, expense_payers(member_id, amount_cents), expense_participants(member_id, share_cents)").in("trip_id", tripIds).is("deleted_at", null),
           supabase.from("payments").select("trip_id, from_member_id, to_member_id, amount_cents, status").in("trip_id", tripIds).eq("status", "succeeded"),
         ]);
         const result = rows.map((r) => {
           const tMembers = (members.data ?? []).filter((m) => m.trip_id === r.trip_id);
           const tExpenses = (expenses.data ?? []).filter((x) => x.trip_id === r.trip_id).map((x) => ({
-            id: x.id, amount_cents: x.amount_cents, payers: x.expense_payers ?? [], participants: x.expense_participants ?? [],
+            id: x.id, amount_cents: x.amount_cents, pot_transfer: Boolean(x.pot_transfer), payers: x.expense_payers ?? [], participants: x.expense_participants ?? [],
           }));
           const bal = computeBalances(tMembers.map((m) => m.id), tExpenses, (payments.data ?? []).filter((p) => p.trip_id === r.trip_id));
           return {
-            trip: r.trips, myMemberId: r.id, memberCount: tMembers.filter((m) => m.status === "active").length,
-            total: tExpenses.reduce((a, x) => a + x.amount_cents, 0), myBalance: bal.get(r.id) ?? 0,
+            trip: r.trips, myMemberId: r.id, memberCount: tMembers.filter((m) => m.status === "active" && !m.is_pot).length,
+            // Money moved in or out of the group pot changes balances but isn't spending.
+            total: tExpenses.filter((x) => !x.pot_transfer).reduce((a, x) => a + x.amount_cents, 0), myBalance: bal.get(r.id) ?? 0,
           };
         }).sort((a, b) => b.trip.start_date.localeCompare(a.trip.start_date));
         setCards(result);
@@ -91,7 +92,7 @@ export default function MyTrips() {
             <div className="relative h-36">
               <TripCover trip={trip} className="h-full w-full" />
               {trip.status !== "active" && (
-                <span className="chip absolute left-3 top-3 bg-white/90 text-slate-700">{trip.status === "pending_approval" ? "Awaiting approval" : trip.status}</span>
+                <span className="chip absolute left-3 top-3 bg-white/90 text-slate-700">{trip.status === "pending_approval" ? "Awaiting approval" : trip.status === "archived" ? "Archived" : "Not approved"}</span>
               )}
             </div>
             <div className="p-5">
@@ -99,7 +100,7 @@ export default function MyTrips() {
               <div className="mt-1 space-y-1 text-sm text-slate-500">
                 <div className="flex items-center gap-1.5"><MapPin size={14} /> {trip.destination}</div>
                 <div className="flex items-center gap-1.5"><CalendarDays size={14} /> {formatDate(trip.start_date, { month: "short", day: "numeric" })} – {formatDate(trip.end_date)}</div>
-                <div className="flex items-center gap-1.5"><Users size={14} /> {memberCount} people · {formatMoney(total, trip.currency)} spent</div>
+                <div className="flex items-center gap-1.5"><Users size={14} /> {plural(memberCount, "person", "people")} · {formatMoney(total, trip.currency)} spent</div>
               </div>
               <div className={`mt-4 rounded-xl px-3 py-2 text-sm font-semibold ${myBalance > 0 ? "bg-mint-50 text-emerald-700" : myBalance < 0 ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-600"}`}>
                 {myBalance > 0 ? `You are owed ${formatMoney(myBalance, trip.currency)}` : myBalance < 0 ? `You owe ${formatMoney(-myBalance, trip.currency)}` : "You're all settled up"}

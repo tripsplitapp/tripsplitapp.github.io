@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Crown, LogOut, Mail, ShieldCheck, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { errorMessage, supabase } from "@/lib/supabase";
-import { ErrorBox, Notice, PageHeader, Spinner, useToast } from "@/components/ui";
+import { ErrorBox, Notice, PageHeader, PageLoader, Spinner, useToast } from "@/components/ui";
 
 export default function Settings() {
   const { user, profile, plan, refreshProfile, signOut, loading } = useAuth();
@@ -17,12 +17,12 @@ export default function Settings() {
   const [emailSent, setEmailSent] = useState(false);
   useEffect(() => { setName(profile?.display_name ?? ""); }, [profile?.display_name]);
 
-  if (loading) return null;
+  if (loading) return <PageLoader />;
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-10">
         <PageHeader title="Settings" />
-        <Notice>You're not signed in on this device. <Link to="/login" className="font-semibold underline">Sign in</Link> to an existing account, or start by creating or joining a trip — no account needed.</Notice>
+        <Notice>You're not signed in on this device. <Link to="/login" className="font-semibold underline">Sign in</Link> to an existing account, or start by creating or joining a trip. No account needed.</Notice>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export default function Settings() {
       <section className="card p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-lg font-bold"><User size={18} /> Profile</h2>
         <form onSubmit={saveName} className="mt-4 flex gap-2">
-          <input className="input" maxLength={60} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="input" aria-label="Your name" maxLength={60} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn-primary" disabled={busy === "name"}>{busy === "name" && <Spinner />} Save</button>
         </form>
         <p className="mt-2 text-xs text-slate-500">Your name in each trip can be changed on that trip's Members page.</p>
@@ -74,18 +74,18 @@ export default function Settings() {
             {emailSent || pendingEmail ? (
               <div className="mt-4"><Notice tone="success"><Mail size={14} className="mr-1 inline" /> Check {pendingEmail || email} for a confirmation link. After confirming, come back here to set a password.</Notice></div>
             ) : (
-              <form onSubmit={upgrade} className="mt-4 flex gap-2">
-                <input type="email" required className="input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                <button className="btn-primary" disabled={busy === "email"}>{busy === "email" && <Spinner />} Create account</button>
+              <form onSubmit={upgrade} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <input type="email" required className="input" aria-label="Email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <button className="btn-primary shrink-0" disabled={busy === "email"}>{busy === "email" && <Spinner />} Create account</button>
               </form>
             )}
           </>
         ) : (
           <>
             <p className="mt-2 text-sm text-slate-600">Signed in as <b>{user.email}</b>. Your trips sync across all your devices.</p>
-            <form onSubmit={setPw} className="mt-4 flex gap-2">
-              <input type="password" className="input" placeholder="New password (min. 8 characters)" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <button className="btn-secondary" disabled={busy === "pw"}>{busy === "pw" && <Spinner />} Set password</button>
+            <form onSubmit={setPw} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <input type="password" className="input" aria-label="New password" placeholder="New password (min. 8 characters)" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <button className="btn-secondary shrink-0" disabled={busy === "pw"}>{busy === "pw" && <Spinner />} Set password</button>
             </form>
           </>
         )}
@@ -143,7 +143,7 @@ export function Login() {
         {sent && <Notice tone="success">Check your email for a sign-in link.</Notice>}
         {error && <ErrorBox message={error} />}
         <button className="btn-primary w-full py-3" disabled={busy}>{busy && <Spinner />} {mode === "password" ? "Sign in" : "Email me a link"}</button>
-        <p className="text-center text-xs text-slate-500">No account? You don't need one — just <Link to="/trips/new" className="font-semibold text-brand">create</Link> or <Link to="/join" className="font-semibold text-brand">join</Link> a trip.</p>
+        <p className="text-center text-xs text-slate-500">No account? You don't need one. Just <Link to="/trips/new" className="font-semibold text-brand">create</Link> or <Link to="/join" className="font-semibold text-brand">join</Link> a trip.</p>
       </form>
     </div>
   );

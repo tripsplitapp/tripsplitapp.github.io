@@ -3,7 +3,7 @@ import { CalendarDays, CalendarPlus, Check, Clock, MapPin, Pencil, Plus, Receipt
 import { formatMoney, parseMoneyToCents } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
 import { guessCategory } from "@/lib/quickAdd";
-import { EmptyState, ErrorBox, formatDate, Modal, Spinner, useToast } from "@/components/ui";
+import { EmptyState, ErrorBox, formatDate, Modal, Spinner, useConfirm, useToast } from "@/components/ui";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { ItineraryItem, Trip } from "@/lib/types";
 import { useTripContext } from "./TripLayout";
@@ -65,8 +65,9 @@ export function CountdownBanner({ trip }: { trip: Trip }) {
 }
 
 export function Itinerary() {
-  const { trip, itinerary, me, members, expenses, isOrganizer, memberName, reload } = useTripContext();
+  const { trip, itinerary, me, members, pot, expenses, isOrganizer, memberName, reload } = useTripContext();
   const toast = useToast();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState<Partial<ItineraryItem> | null>(null);
   const [toExpense, setToExpense] = useState<ItineraryItem | null>(null);
   if (!trip) return null;
@@ -76,6 +77,7 @@ export function Itinerary() {
   const outside = itinerary.filter((i) => !days.includes(i.day));
 
   async function remove(i: ItineraryItem) {
+    if (!(await confirm({ title: "Remove this plan?", body: `“${i.title}” will be taken off the itinerary for everyone.`, action: "Remove" }))) return;
     try { await rpc("delete_itinerary_item", { p_item: i.id }); toast("Removed from the plan"); await reload(); }
     catch (e) { toast(errorMessage(e), "error"); }
   }
@@ -83,8 +85,8 @@ export function Itinerary() {
   const renderItem = (i: ItineraryItem) => {
     const canEdit = !!me && (i.created_by_member === me.id || isOrganizer);
     return (
-      <li key={i.id} className="flex gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-100">
-        <div className="w-20 shrink-0 pt-0.5 text-sm font-semibold text-brand">{fmtTime(i.start_time) ?? <span className="text-slate-400">Any time</span>}</div>
+      <li key={i.id} className="flex gap-2 rounded-xl bg-white p-3 ring-1 ring-slate-100 sm:gap-3">
+        <div className="w-[4.5rem] shrink-0 pt-0.5 sm:w-20 text-sm font-semibold text-brand">{fmtTime(i.start_time) ?? <span className="text-slate-400">Any time</span>}</div>
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-ink">{i.title}</div>
           {i.location && <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin size={11} />
@@ -113,13 +115,13 @@ export function Itinerary() {
   return (
     <section>
       <CountdownBanner trip={trip} />
-      <div className="mb-3 mt-6 flex items-center justify-between gap-3">
+      <div className="mb-3 mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-bold">Day by day</h2>
           <p className="text-sm text-slate-500">Anyone in the group can add plans. Everyone sees changes right away.</p>
         </div>
         <div className="flex shrink-0 gap-2">
-          <button className="btn-secondary py-2 text-sm" title="Download a calendar file for Google Calendar, Apple Calendar or Outlook" onClick={() => download(icsFilename(trip), itineraryIcs(trip, itinerary), "text/calendar;charset=utf-8")}><CalendarPlus size={15} /> Add to calendar</button>
+          <button className="btn-secondary py-2 text-sm" disabled={itinerary.length === 0} title="Download a calendar file for Google Calendar, Apple Calendar or Outlook" onClick={() => download(icsFilename(trip), itineraryIcs(trip, itinerary), "text/calendar;charset=utf-8")}><CalendarPlus size={15} /> Add to calendar</button>
           {me && <button className="btn-primary py-2 text-sm" onClick={() => setEditing({ day: days.includes(today) ? today : days[0] })}><Plus size={15} /> Add plan</button>}
         </div>
       </div>
@@ -153,7 +155,7 @@ export function Itinerary() {
       </ol>
 
       {toExpense && (
-        <ExpenseForm open trip={trip} members={members} me={me} onClose={() => setToExpense(null)} onSaved={() => void reload()}
+        <ExpenseForm open pot={pot} trip={trip} members={members} me={me} onClose={() => setToExpense(null)} onSaved={() => void reload()}
           prefill={{ description: toExpense.title, amount_cents: toExpense.cost_cents, date: toExpense.day, category: guessCategory(`${toExpense.title} ${toExpense.notes ?? ""}`) }}
           onSavedId={(id) => { void rpc("link_itinerary_expense", { p_item: toExpense.id, p_expense: id }).then(() => reload()).catch(() => undefined); }} />
       )}

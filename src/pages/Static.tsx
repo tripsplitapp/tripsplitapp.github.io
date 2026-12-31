@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { formatMoney } from "@shared/money.ts";
 import { useAuth } from "@/lib/auth";
@@ -37,7 +38,7 @@ export function Pricing() {
           </div>
         ))}
       </div>
-      <div className="mt-6"><Notice>Online subscription checkout isn't connected yet, so Premium can't be purchased in the app today. Premium access can be granted by the TripSplit team.</Notice></div>
+      <div className="mt-6"><Notice>Premium isn't on sale yet. Everything in Free is yours to use now. Want to try Premium early? <Link to="/contact" className="font-semibold underline">Send us a message</Link>.</Notice></div>
     </div>
   );
 }

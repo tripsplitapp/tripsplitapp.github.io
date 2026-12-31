@@ -99,7 +99,7 @@ export function TripMap() {
       <form onSubmit={search} className="mb-3 flex gap-2">
         <div className="relative flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search places near ${trip.destination}`} maxLength={120} />
+          <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search places" placeholder={`Search places near ${trip.destination}`} maxLength={120} />
         </div>
         <button className="btn-primary" disabled={searching || !q.trim()}>{searching ? <Spinner /> : "Search"}</button>
       </form>
