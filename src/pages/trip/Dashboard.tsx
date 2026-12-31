@@ -4,7 +4,7 @@ import { ArrowRight, BellRing, Copy, History, Link2, PartyPopper, Plus, Receipt,
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
 import ExpenseForm from "@/components/ExpenseForm";
 import { errorMessage, rpc } from "@/lib/supabase";
-import { Avatar, EmptyState, formatDate, Modal, Notice, Spinner, Stat, timeAgo, useToast } from "@/components/ui";
+import { Avatar, EmptyState, formatDate, Modal, Notice, plural, Spinner, Stat, timeAgo, useToast } from "@/components/ui";
 import { WeatherCard } from "@/components/WeatherCard";
 import { QrCode } from "@/components/QrCode";
 import { QrCode as QrCodeIcon } from "lucide-react";
@@ -102,7 +102,7 @@ export default function Dashboard() {
             const base = `/trips/${trip.id}/plan`;
             return (
               <>
-                <Link to={base} className="flex items-center justify-between hover:text-brand"><span>🗓️ {itinerary.length ? `${itinerary.length} plans in the itinerary` : "Start the itinerary"}</span><ArrowRight size={14} /></Link>
+                <Link to={base} className="flex items-center justify-between hover:text-brand"><span>🗓️ {itinerary.length ? `${plural(itinerary.length, "plan")} in the itinerary` : "Start the itinerary"}</span><ArrowRight size={14} /></Link>
                 <Link to={`${base}?section=polls`} className="flex items-center justify-between hover:text-brand"><span>🗳️ {openPolls ? `${openPolls} ${openPolls === 1 ? "poll needs" : "polls need"} your vote` : polls.length ? "Polls: you're all caught up" : "Start a poll"}</span><ArrowRight size={14} /></Link>
                 <Link to={`${base}?section=packing`} className="flex items-center justify-between hover:text-brand"><span>🎒 {packing.length ? (unclaimed ? `${unclaimed} packing ${unclaimed === 1 ? "item needs" : "items need"} someone` : "Everything on the packing list is claimed") : "Start the packing list"}</span><ArrowRight size={14} /></Link>
                 <Link to={`${base}?section=map`} className="flex items-center justify-between hover:text-brand"><span>📍 {pins.length ? `${pins.length} ${pins.length === 1 ? "place" : "places"} pinned on the map` : "Pin places on the trip map"}</span><ArrowRight size={14} /></Link>
@@ -115,7 +115,7 @@ export default function Dashboard() {
 
       {trip.status !== "archived" && <WeatherCard trip={trip} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Total spent" value={formatMoney(total, trip.currency)} hint={`${expenses.length} expense${expenses.length === 1 ? "" : "s"}`} />
         <Stat label="Your balance" tone={myBalance > 0 ? "green" : myBalance < 0 ? "red" : undefined}
           value={myBalance === 0 ? "Settled" : formatMoney(Math.abs(myBalance), trip.currency)}
@@ -198,10 +198,10 @@ export default function Dashboard() {
                 <span className="font-display text-3xl font-extrabold tracking-[0.3em] text-brand">{trip.invite_code}</span>
                 <button className="btn-ghost px-2.5" onClick={() => void copy(trip.invite_code, "Code")} aria-label="Copy code"><Copy size={18} /></button>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2 [&>button]:px-2">
                 <button className="btn-secondary" onClick={() => void share()}><Share2 size={16} /> Share</button>
-                <button className="btn-secondary" onClick={() => void copy(joinUrl, "Link")}><Link2 size={16} /> Copy link</button>
-                <button className="btn-secondary" onClick={() => setShowQr(true)}><QrCodeIcon size={16} /> QR code</button>
+                <button className="btn-secondary" onClick={() => void copy(joinUrl, "Link")}><Link2 size={16} /> Link</button>
+                <button className="btn-secondary" onClick={() => setShowQr(true)}><QrCodeIcon size={16} /> QR</button>
               </div>
               {t.isOrganizer && <Link to="members" className="mt-3 block text-center text-xs font-semibold text-brand">Manage members & secure invite links</Link>}
             </section>

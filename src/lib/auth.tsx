@@ -50,6 +50,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { void refreshProfile(); }, [refreshProfile]);
 
+  // Supabase sends a new session object each time the person comes back to the tab or the token renews. Keep handing
+  // out the same user object while nothing about the user changed, so open pages (and half-filled forms) don't reset.
+  const userKey = JSON.stringify(session?.user ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const user = useMemo<User | null>(() => session?.user ?? null, [userKey]);
+
   const ensureSession = useCallback(async () => {
     if (!isConfigured) throw new Error("TripSplit's backend is not configured yet.");
     const { data } = await supabase.auth.getSession();
@@ -62,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => { await supabase.auth.signOut(); setProfile(null); setIsAdmin(false); }, []);
 
   const value = useMemo<AuthState>(() => ({
-    session, user: session?.user ?? null, loading, profile, plan, isAdmin, ensureSession, refreshProfile, signOut,
-  }), [session, loading, profile, plan, isAdmin, ensureSession, refreshProfile, signOut]);
+    session, user, loading, profile, plan, isAdmin, ensureSession, refreshProfile, signOut,
+  }), [session, user, loading, profile, plan, isAdmin, ensureSession, refreshProfile, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

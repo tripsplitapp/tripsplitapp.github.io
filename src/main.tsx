@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { AuthProvider } from "./lib/auth";
-import { PageLoader, ToastProvider } from "./components/ui";
+import { ConfirmProvider, PageLoader, ToastProvider } from "./components/ui";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import { reportError } from "./lib/supabase";
@@ -52,6 +52,7 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter basename={basename}>
       <AuthProvider>
         <ToastProvider>
+          <ConfirmProvider>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route element={<Layout />}>
@@ -88,6 +89,7 @@ createRoot(document.getElementById("root")!).render(
               </Route>
             </Routes>
           </Suspense>
+          </ConfirmProvider>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

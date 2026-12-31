@@ -53,6 +53,7 @@ type RawExpense = Omit<Expense, "payers" | "participants"> & {
 /** Loads everything for one trip and keeps it in sync in real time. */
 export function useTrip(tripId: string | undefined): TripData {
   const { user } = useAuth();
+  const userId = user?.id; // depend on who is signed in, not on the user object, which is replaced as details change
   const [trip, setTrip] = useState<Trip | null>(null);
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [rawExpenses, setRawExpenses] = useState<Expense[]>([]);
@@ -91,7 +92,7 @@ export function useTrip(tripId: string | undefined): TripData {
   };
 
   const reload = useCallback(async () => {
-    if (!tripId || !user) return;
+    if (!tripId || !userId) return;
     // Known to be offline: open the copy saved on this device straight away instead of waiting for requests to fail.
     if (navigator.onLine === false && showSnapshot(tripId)) return;
     // Add any repeating expenses that have come due (once per visit; harmless if the database isn't updated yet).
@@ -158,13 +159,13 @@ export function useTrip(tripId: string | undefined): TripData {
     setRecurring(re.error ? [] : ((re.data as RecurringExpense[]) ?? []));
     if (!firstError && t.data) saveTripSnapshot(tripId, { trip: t.data as Trip, members: (m.data as Member[]) ?? [], expenses: expensesOut, payments: (p.data as Payment[]) ?? [] });
     setLoading(false);
-  }, [tripId, user]);
+  }, [tripId, userId]);
 
   useEffect(() => { setLoading(true); void reload(); }, [reload]);
 
   // Realtime: any change to this trip's rows triggers a (debounced) reload. RLS filters what we receive.
   useEffect(() => {
-    if (!tripId || !user) return;
+    if (!tripId || !userId) return;
     const schedule = () => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => void reload(), 250); };
     const channel = supabase.channel(`trip-${tripId}`);
     for (const table of ["expenses", "expense_payers", "expense_participants", "payments", "payment_requests", "trip_members", "join_requests", "stay_ideas", "stay_votes", "itinerary_items", "packing_items", "polls", "poll_options", "poll_votes", "trip_category_budgets", "trip_photos", "trip_pins", "trip_notes", "expense_comments", "expense_items", "expense_item_claims", "recurring_expenses"]) {
@@ -176,7 +177,7 @@ export function useTrip(tripId: string | undefined): TripData {
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onFocus);
     return () => { window.removeEventListener("focus", onFocus); window.removeEventListener("online", onFocus); window.clearTimeout(timer.current); void supabase.removeChannel(channel); };
-  }, [tripId, user, reload]);
+  }, [tripId, userId, reload]);
 
   return useMemo(() => {
     const members = allMembers.filter((m) => m.status === "active" && !m.is_pot);

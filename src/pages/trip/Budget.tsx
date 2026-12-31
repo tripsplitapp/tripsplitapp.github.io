@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { PiggyBank, Pencil } from "lucide-react";
 import { CATEGORIES, formatMoney, parseMoneyToCents } from "@shared/money.ts";
-import { Modal, Spinner, todayISO, useToast } from "@/components/ui";
+import { Modal, plural, Spinner, todayISO, useToast } from "@/components/ui";
 import { errorMessage, rpc } from "@/lib/supabase";
 import { useTripContext } from "./TripLayout";
 
@@ -45,7 +45,7 @@ export function BudgetTracker() {
 
   const left = budget ? budget - total : 0;
   const pct = budget ? Math.round((total / budget) * 100) : 0;
-  const perDay = budget ? (phase === "before" ? Math.round(budget / tripDays) : daysLeft > 0 ? Math.round(Math.max(0, left) / daysLeft) : 0) : 0;
+  const perDay = budget ? (phase === "before" ? Math.round(Math.max(0, left) / tripDays) : daysLeft > 0 ? Math.round(Math.max(0, left) / daysLeft) : 0) : 0;
   const projected = phase === "during" && elapsed > 0 ? Math.round((total / elapsed) * tripDays) : null;
   const tone = (spent: number, limit: number) => (spent > limit ? "bg-rose-500" : spent > limit * 0.85 ? "bg-amber-400" : "bg-mint");
 
@@ -66,9 +66,9 @@ export function BudgetTracker() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Fig label={left >= 0 ? "Left to spend" : "Over budget"} value={money(Math.abs(left))} tone={left < 0 ? "text-rose-600" : "text-emerald-600"} />
-            <Fig label={phase === "before" ? "Daily allowance" : phase === "during" ? `Per day, ${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Trip finished"}
+            <Fig label={phase === "before" ? "Left per trip day" : phase === "during" ? `Per day, ${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : "Trip finished"}
               value={phase === "after" ? `${tripDays} days` : money(perDay)} />
-            <Fig label="Budget per person" value={money(Math.round(budget / Math.max(1, members.length)))} hint={`${members.length} people`} />
+            <Fig label="Budget per person" value={money(Math.round(budget / Math.max(1, members.length)))} hint={plural(members.length, "person", "people")} />
             <Fig label="Your share so far" value={money(mine)} />
           </div>
           {projected != null && (

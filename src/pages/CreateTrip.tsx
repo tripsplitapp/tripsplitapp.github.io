@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ImagePlus, Plus, X } from "lucide-react";
 import { parseMoneyToCents } from "@shared/money.ts";
@@ -17,6 +17,8 @@ export default function CreateTrip() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [organizer, setOrganizer] = useState(profile?.display_name ?? "");
+  // The profile can arrive after this page opens.
+  useEffect(() => { if (profile?.display_name) setOrganizer((o) => o || profile.display_name!); }, [profile?.display_name]);
   const [members, setMembers] = useState<string[]>([""]);
   const [currency, setCurrency] = useState("USD");
   const [budget, setBudget] = useState("");
@@ -88,8 +90,9 @@ export default function CreateTrip() {
         </div>
 
         <div>
-          <label className="label" htmlFor="organizer">Organizer (your name)</label>
+          <label className="label" htmlFor="organizer">Your name</label>
           <input id="organizer" className="input" required maxLength={60} placeholder="Your name" value={organizer} onChange={(e) => setOrganizer(e.target.value)} />
+          <p className="mt-1 text-xs text-slate-500">You'll be the organizer, so you approve who joins.</p>
         </div>
 
         <div>
@@ -98,7 +101,7 @@ export default function CreateTrip() {
           <div className="space-y-2">
             {members.map((m, i) => (
               <div key={i} className="flex gap-2">
-                <input className="input" maxLength={60} placeholder={`Member ${i + 1}`} value={m}
+                <input className="input" maxLength={60} aria-label={`Member ${i + 1}`} placeholder={`Member ${i + 1}`} value={m}
                   onChange={(e) => setMembers((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))} />
                 <button type="button" className="btn-ghost px-3" aria-label="Remove member"
                   onClick={() => setMembers((arr) => (arr.length === 1 ? [""] : arr.filter((_, j) => j !== i)))}><X size={16} /></button>
@@ -125,7 +128,7 @@ export default function CreateTrip() {
           <span className="label">Cover photo <span className="font-normal text-slate-400">(optional)</span></span>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-brand hover:bg-brand-50/40">
             <ImagePlus size={20} className="text-brand" />
-            <span className="truncate">{cover ? cover.name : "Upload a JPG, PNG or WebP (max 5 MB)"}</span>
+            <span className="min-w-0 break-words">{cover ? cover.name : "Add a photo (JPG, PNG or WebP, up to 5 MB)"}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setCover(e.target.files?.[0] ?? null)} />
           </label>
         </div>

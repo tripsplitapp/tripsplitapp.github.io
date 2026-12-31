@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Copy, NotebookPen, Pencil, Pin, Plus, Trash2 } from "lucide-react";
-import { EmptyState, Modal, Spinner, timeAgo, useToast } from "@/components/ui";
+import { EmptyState, Modal, Spinner, timeAgo, useConfirm, useToast } from "@/components/ui";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { TripNote } from "@/lib/types";
 import { useTripContext } from "./TripLayout";
@@ -11,11 +11,13 @@ const IDEAS = ["Flight numbers", "Airbnb address & door code", "Wi-Fi password",
 export function Notes() {
   const { trip, notes, me, isOrganizer, memberName, reload } = useTripContext();
   const toast = useToast();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState<Partial<TripNote> | null>(null);
   if (!trip) return null;
   const canWrite = trip.status === "active" && !!me;
 
   async function remove(n: TripNote) {
+    if (!(await confirm({ title: "Delete this note?", body: `“${n.title}” will be gone for everyone.`, action: "Delete" }))) return;
     try { await rpc("delete_trip_note", { p_note: n.id }); toast("Note deleted"); await reload(); } catch (e) { toast(errorMessage(e), "error"); }
   }
   const copy = async (n: TripNote) => {

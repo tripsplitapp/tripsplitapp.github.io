@@ -1,8 +1,9 @@
-import { NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
+import { Suspense, useEffect } from "react";
+import { NavLink, Outlet, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { CalendarDays, Clock, MapPin, Radio } from "lucide-react";
 import { useTrip, type TripData } from "@/lib/useTrip";
 import { useAuth } from "@/lib/auth";
-import { ErrorBox, formatDate, Notice, PageLoader } from "@/components/ui";
+import { ErrorBox, formatDate, Notice, PageLoader, useTabInView } from "@/components/ui";
 import { TripCover } from "../MyTrips";
 import BudgetAlert from "@/components/BudgetAlert";
 import OfflineBanner from "@/components/OfflineBanner";
@@ -23,6 +24,17 @@ export default function TripLayout() {
   const { tripId } = useParams();
   const { user, loading: authLoading } = useAuth();
   const data = useTrip(tripId);
+  const { pathname } = useLocation();
+  const loaded = !!data.trip && !data.loading;
+  const tabs = useTabInView(`${pathname} ${loaded}`);
+  // Fetch the other tabs' code in the background, so they open right away and also work with no signal.
+  useEffect(() => {
+    if (!loaded) return;
+    const t = window.setTimeout(() => {
+      for (const load of [() => import("./Dashboard"), () => import("./Expenses"), () => import("./Members"), () => import("./Payments"), () => import("./Analytics"), () => import("./Plan")]) void load().catch(() => undefined);
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [loaded]);
 
   if (authLoading || (user && data.loading)) return <PageLoader label="Loading trip…" />;
   if (!user) {
@@ -54,7 +66,7 @@ export default function TripLayout() {
         </div>
       </div>
       <div className="sticky top-16 z-30 print:hidden border-b border-slate-100 bg-white/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
+        <nav ref={tabs} aria-label="Trip" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
           {TABS.map((t) => (
             <NavLink key={t.label} to={t.to} end={t.end}
               className={({ isActive }) => `whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold transition ${isActive ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-ink"}`}>
@@ -73,7 +85,7 @@ export default function TripLayout() {
         {!data.me && <div className="mb-6"><Notice tone="warn">You're viewing this trip as an administrator, not as a member.</Notice></div>}
         <OfflineBanner t={data} />
         {trip.status === "active" && <BudgetAlert key={trip.id} t={data} />}
-        <Outlet context={data} />
+        <Suspense fallback={<PageLoader />}><Outlet context={data} /></Suspense>
       </div>
     </div>
   );

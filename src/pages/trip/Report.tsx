@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { CATEGORIES, formatMoney } from "@shared/money.ts";
-import { formatDate } from "@/components/ui";
+import { formatDate, plural } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
 
 /** A clean, printable summary of the whole trip. "Save as PDF" in the print dialog makes the PDF. */
@@ -22,7 +22,7 @@ export default function Report() {
   return (
     <div className="report mx-auto max-w-4xl bg-white text-sm text-ink">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link to=".." relative="path" className="btn-ghost"><ArrowLeft size={16} /> Back to expenses</Link>
+        <Link to="../expenses" className="btn-ghost"><ArrowLeft size={16} /> Back to expenses</Link>
         <button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button>
       </div>
       <p className="mb-4 text-xs text-slate-500 print:hidden">In the print window, choose “Save as PDF” as the printer to get a PDF file.</p>
@@ -30,14 +30,14 @@ export default function Report() {
       <header className="mb-6 border-b-2 border-ink pb-3">
         <div className="text-xs font-bold uppercase tracking-widest text-brand">TripSplit trip report</div>
         <h1 className="mt-1 text-3xl font-extrabold">{trip.name}</h1>
-        <div className="mt-1 text-slate-600">{trip.destination} · {formatDate(trip.start_date)} – {formatDate(trip.end_date)} · {members.length} people</div>
+        <div className="mt-1 text-slate-600">{trip.destination} · {formatDate(trip.start_date)} – {formatDate(trip.end_date)} · {plural(members.length, "person", "people")}</div>
         <div className="mt-1 text-xs text-slate-400">Made {new Date().toLocaleString()} · Amounts in {trip.currency} · Only payments confirmed by the person paid are counted.</div>
       </header>
 
       <section className="mb-6 grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Total spent</div><div className="text-xl font-extrabold">{money(total)}</div></div>
-        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Expenses</div><div className="text-xl font-extrabold">{expenses.length}</div></div>
-        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Per person (average)</div><div className="text-xl font-extrabold">{members.length ? money(Math.round(total / members.length)) : "–"}</div></div>
+        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Total spent</div><div className="text-base font-extrabold sm:text-xl print:text-xl">{money(total)}</div></div>
+        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Expenses</div><div className="text-base font-extrabold sm:text-xl print:text-xl">{expenses.length}</div></div>
+        <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs text-slate-500">Per person (average)</div><div className="text-base font-extrabold sm:text-xl print:text-xl">{members.length ? money(Math.round(total / members.length)) : "–"}</div></div>
       </section>
 
       <section className="mb-6 break-inside-avoid">
@@ -82,14 +82,14 @@ export default function Report() {
         <h2 className="mb-2 text-lg font-bold">All expenses</h2>
         {sorted.length === 0 ? <p className="text-slate-500">No expenses yet.</p> : (
           <table className="w-full">
-            <thead><tr><th className={th}>Date</th><th className={th}>What</th><th className={th}>Paid by</th><th className={th}>Split between</th><th className={`${th} text-right`}>Amount</th></tr></thead>
+            <thead><tr><th className={th}>Date</th><th className={th}>What</th><th className={th}>Paid by</th><th className={`${th} hidden sm:table-cell print:table-cell`}>Split between</th><th className={`${th} text-right`}>Amount</th></tr></thead>
             <tbody>
               {sorted.map((e) => (
                 <tr key={e.id} className="break-inside-avoid">
                   <td className={`${td} whitespace-nowrap`}>{formatDate(e.expense_date, { month: "short", day: "numeric" })}</td>
                   <td className={td}>{e.description}{e.original_currency && e.original_amount_cents ? <span className="text-xs text-slate-500"> ({formatMoney(e.original_amount_cents, e.original_currency)})</span> : null}</td>
                   <td className={td}>{e.payers.map((p) => memberName(p.member_id)).join(", ")}</td>
-                  <td className={`${td} text-xs text-slate-600`}>{e.participants.filter((p) => p.share_cents > 0).map((p) => `${memberName(p.member_id)} ${money(p.share_cents)}`).join(", ")}</td>
+                  <td className={`${td} hidden text-xs text-slate-600 sm:table-cell print:table-cell`}>{e.participants.filter((p) => p.share_cents > 0).map((p) => `${memberName(p.member_id)} ${money(p.share_cents)}`).join(", ")}</td>
                   <td className={`${td} text-right font-semibold tabular-nums`}>{money(e.amount_cents)}</td>
                 </tr>
               ))}
@@ -109,7 +109,7 @@ export default function Report() {
           </table>
         )}
       </section>
-      <footer className="border-t border-slate-200 pt-2 text-center text-xs text-slate-400">tripsplitapp.github.io · Don't Split Friends. Split Expenses.</footer>
+      <footer className="border-t border-slate-200 pt-2 text-center text-xs text-slate-400">trackmybuck.com · Don't Split Friends. Split Expenses.</footer>
     </div>
   );
 }

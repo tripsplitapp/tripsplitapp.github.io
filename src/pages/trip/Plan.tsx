@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
-import { Backpack, BedDouble, CalendarDays, ExternalLink, Images, Map, MapPinned, NotebookPen, Plug, Utensils, Vote } from "lucide-react";
-import { PageHeader } from "@/components/ui";
+import { Backpack, BedDouble, CalendarDays, ExternalLink, Images, MapPinned, NotebookPen, Utensils, Vote } from "lucide-react";
+import { PageHeader, useTabInView } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
 import { StayIdeas } from "./StayIdeas";
 import { Itinerary } from "./Itinerary";
@@ -21,16 +21,13 @@ const SECTIONS = [
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
-/**
- * Stage 6 travel tools. These need real providers (hotel booking APIs, a places API).
- * Until one is connected we never show invented hotels, prices or reservations. We only
- * link out to real search engines for the trip's destination.
- */
+/** Shared planning tools. We never show invented places, prices or bookings: restaurants link out to a real search. */
 export default function Plan() {
   const { trip, packing, polls, pollVotes, stays, me, pins, photos, notes } = useTripContext();
   const [params, setParams] = useSearchParams();
-  if (!trip) return null;
   const section = (SECTIONS.some((x) => x.id === params.get("section")) ? params.get("section") : "itinerary") as SectionId;
+  const tabs = useTabInView(section);
+  if (!trip) return null;
   const badge: Record<SectionId, number | null> = {
     itinerary: null,
     map: pins.length || null,
@@ -41,30 +38,18 @@ export default function Plan() {
     packing: packing.filter((p) => !p.claimed_by_member).length || null,
   };
   const q = encodeURIComponent(trip.destination);
-  const cards = [
-    {
-      icon: Utensils, title: "Restaurants", status: "Provider not connected",
-      body: "Nearby restaurants, cuisines, prices and group favorites need a places provider such as the Google Places API or Yelp Fusion.",
-      link: { label: `Restaurants in ${trip.destination} on Google Maps`, href: `https://www.google.com/maps/search/restaurants+in+${q}` },
-    },
-    {
-      icon: Map, title: "AI itinerary", status: "Coming with the AI key",
-      body: "Itinerary suggestions, schedules and destination ideas will use the same AI connection as the expense assistant, as a Premium feature.",
-      link: null,
-    },
-  ];
   return (
     <div>
       <PageHeader title="Plan your trip" subtitle="Your itinerary, map, places to stay, polls, packing list, photos and notes, all shared live with the group." />
-      <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1">
+      <nav ref={tabs} aria-label="Plan sections" className="mb-6 flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 [scrollbar-width:none]">
         {SECTIONS.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => setParams(id === "itinerary" ? {} : { section: id }, { replace: true })}
+          <button key={id} type="button" aria-current={section === id ? "page" : undefined} onClick={() => setParams(id === "itinerary" ? {} : { section: id }, { replace: true })}
             className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition ${section === id ? "bg-white text-brand shadow-sm" : "text-slate-600 hover:text-ink"}`}>
             <Icon size={15} /> {label}
             {badge[id] != null && <span className={`rounded-full px-1.5 text-[11px] ${section === id ? "bg-brand text-white" : "bg-slate-300 text-slate-700"}`}>{badge[id]}</span>}
           </button>
         ))}
-      </div>
+      </nav>
       {section === "itinerary" && <Itinerary />}
       {section === "stays" && <StayIdeas />}
       {section === "polls" && <Polls />}
@@ -73,19 +58,14 @@ export default function Plan() {
       {section === "photos" && <Photos />}
       {section === "notes" && <Notes />}
       {section === "itinerary" && (
-      <div className="mt-8 grid gap-5 md:grid-cols-2">
-        {cards.map(({ icon: Icon, title, status, body, link }) => (
-          <div key={title} className="card flex flex-col p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand"><Icon size={22} /></div>
-              <span className="chip bg-slate-100 text-slate-600"><Plug size={11} /> {status}</span>
-            </div>
-            <h3 className="mt-4 text-lg font-bold">{title}</h3>
-            <p className="mt-1.5 flex-1 text-sm text-slate-600">{body}</p>
-            {link && <a href={link.href} target="_blank" rel="noreferrer" className="btn-secondary mt-4 py-2 text-xs">{link.label} <ExternalLink size={13} /></a>}
+        <div className="card mt-8 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Utensils size={22} /></div>
+          <div className="flex-1">
+            <h3 className="font-bold">Looking for somewhere to eat?</h3>
+            <p className="text-sm text-slate-500">See restaurants in {trip.destination} on Google Maps, then add your picks to the plan or start a poll.</p>
           </div>
-        ))}
-      </div>
+          <a href={`https://www.google.com/maps/search/restaurants+in+${q}`} target="_blank" rel="noreferrer" className="btn-secondary shrink-0">Find restaurants <ExternalLink size={14} /></a>
+        </div>
       )}
     </div>
   );

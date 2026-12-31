@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 
 export function Spinner({ className = "" }: { className?: string }) {
@@ -51,12 +51,20 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [open, onClose]);
+  // Move keyboard focus into the dialog when it opens (unless a field already took it), and back when it closes.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(before)) box.current?.focus();
+    return () => { if (before?.isConnected && !box.current?.contains(before)) before.focus({ preventScroll: true }); };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
-        role="dialog" aria-modal="true" aria-label={title}
-        className={`fade-in max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-lift sm:rounded-3xl sm:p-6 ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}
+        ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
+        className={`fade-in max-h-[92dvh] w-full overflow-y-auto outline-none rounded-t-3xl bg-white p-5 shadow-lift sm:rounded-3xl sm:p-6 ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -96,7 +104,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
   return (
     <div className="card p-4 sm:p-5">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-extrabold font-display ${color}`}>{value}</div>
+      <div className={`mt-1 break-words font-display text-xl font-extrabold sm:text-2xl ${color}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
   );
@@ -118,7 +126,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
           <div key={t.id} className={`fade-in pointer-events-auto flex max-w-md items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium shadow-lift ${t.tone === "success" ? "bg-ink text-white" : "bg-red-600 text-white"}`}>
             {t.tone === "success" ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />} {t.message}
@@ -129,6 +137,49 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useToast = () => useContext(ToastContext);
+
+// ---------------------------------------------------------------------------
+// "Are you sure?" for steps that can't be undone
+// ---------------------------------------------------------------------------
+interface Ask { title: string; body?: string; action: string }
+const ConfirmContext = createContext<(ask: Ask) => Promise<boolean>>(async () => true);
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [ask, setAsk] = useState<(Ask & { done: (ok: boolean) => void }) | null>(null);
+  const confirm = useCallback((a: Ask) => new Promise<boolean>((resolve) => {
+    setAsk({ ...a, done: (ok) => { setAsk(null); resolve(ok); } });
+  }), []);
+  return (
+    <ConfirmContext.Provider value={confirm}>
+      {children}
+      {ask && (
+        <Modal open onClose={() => ask.done(false)} title={ask.title}>
+          {ask.body && <p className="text-sm text-slate-600">{ask.body}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => ask.done(false)}>Cancel</button>
+            <button type="button" className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => ask.done(true)}>{ask.action}</button>
+          </div>
+        </Modal>
+      )}
+    </ConfirmContext.Provider>
+  );
+}
+export const useConfirm = () => useContext(ConfirmContext);
+
+/** "1 person", "3 people" */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Keeps the selected tab in view in a tab bar that scrolls sideways on phones. */
+export function useTabInView(active: unknown) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = ref.current, tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!bar || !tab) return;
+    const b = bar.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    bar.scrollLeft += t.left - b.left - (b.width - t.width) / 2;
+  }, [active]);
+  return ref;
+}
 
 export function formatDate(d: string, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + "T00:00:00") : new Date(d);

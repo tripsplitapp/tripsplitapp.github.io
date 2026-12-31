@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { BarChart3, Check, Lock, Plus, Trash2, Unlock, Vote, X } from "lucide-react";
-import { EmptyState, ErrorBox, Modal, Spinner, timeAgo, useToast } from "@/components/ui";
+import { EmptyState, ErrorBox, Modal, Spinner, timeAgo, useConfirm, useToast } from "@/components/ui";
 import { errorMessage, rpc } from "@/lib/supabase";
 import type { Poll, PollOption, PollVote } from "@/lib/types";
 import { useTripContext } from "./TripLayout";
@@ -51,6 +51,7 @@ function PollCard({ poll, options, votes, meId, memberCount, canManage, memberNa
   poll: Poll; options: PollOption[]; votes: PollVote[]; meId?: string; memberCount: number; canManage: boolean;
   memberName: (id: string) => string; busy: string | null; act: (key: string, fn: () => Promise<unknown>, msg?: string) => Promise<void>;
 }) {
+  const confirm = useConfirm();
   const myVotes = new Set(votes.filter((v) => v.member_id === meId).map((v) => v.option_id));
   const voters = new Set(votes.map((v) => v.member_id));
   const counts = new Map(options.map((o) => [o.id, votes.filter((v) => v.option_id === o.id).length]));
@@ -112,7 +113,7 @@ function PollCard({ poll, options, votes, meId, memberCount, canManage, memberNa
             {isOpen ? <><Lock size={12} /> Close poll</> : <><Unlock size={12} /> Reopen</>}
           </button>
           <button type="button" className="flex items-center gap-1 font-semibold text-slate-500 hover:text-red-600" disabled={!!busy}
-            onClick={() => act(`d${poll.id}`, () => rpc("set_poll_status", { p_poll: poll.id, p_status: "deleted" }), "Poll deleted")}>
+            onClick={async () => { if (await confirm({ title: "Delete this poll?", body: "The question and everyone's votes will be gone.", action: "Delete" })) void act(`d${poll.id}`, () => rpc("set_poll_status", { p_poll: poll.id, p_status: "deleted" }), "Poll deleted"); }}>
             <Trash2 size={12} /> Delete
           </button>
         </div>

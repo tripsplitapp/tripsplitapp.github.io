@@ -11,17 +11,17 @@ const PHOTOS = {
   mountains: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80",
 };
 
-export function TravelPhoto({ src, alt, className = "", gradient = "from-brand to-mint" }: { src: string; alt: string; className?: string; gradient?: string }) {
+export function TravelPhoto({ src, alt, className = "", gradient = "from-brand to-mint", eager }: { src: string; alt: string; className?: string; gradient?: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <div className={`bg-gradient-to-br ${gradient} ${className}`} role="img" aria-label={alt} />;
-  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+  return <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
 const FEATURES = [
-  { icon: Receipt, title: "Track every expense", body: "Log who paid, who owes and how much — split equally, by exact amounts or by percentage, with multiple payers." },
+  { icon: Receipt, title: "Track every expense", body: "Log who paid, who owes and how much. Split equally, by exact amounts or by percentage, with multiple payers." },
   { icon: Wallet, title: "Clear balances", body: "See exactly who owes whom with the fewest payments needed to settle up. Calculated to the cent." },
   { icon: Users, title: "One organizer, whole group", body: "Create the trip for everyone. Friends join with a 4-letter code and you approve who gets in." },
-  { icon: Bell, title: "Live for everyone", body: "When someone adds an expense, the whole group sees it instantly on every device — no refreshing." },
+  { icon: Bell, title: "Live for everyone", body: "When someone adds an expense, the whole group sees it instantly on every device. No refreshing." },
   { icon: BarChart3, title: "Trip analytics", body: "Spending by category and by day, budget progress, and who has covered the most." },
   { icon: ShieldCheck, title: "Private by design", body: "Financial records are only visible to approved trip members, enforced by the database itself." },
 ];
@@ -29,7 +29,7 @@ const FEATURES = [
 const STEPS = [
   { icon: PlusCircle, title: "Create a trip", body: "Name it, add the destination, dates and your group. You get a 4-letter invite code." },
   { icon: Ticket, title: "Invite your friends", body: "Share the code or a secure invite link. Approve each person who asks to join." },
-  { icon: Receipt, title: "Add expenses as you go", body: "Dinner, hotel, gas — anyone in the group can log what they paid and how to split it." },
+  { icon: Receipt, title: "Add expenses as you go", body: "Dinner, hotel, gas: anyone in the group can log what they paid and how to split it." },
   { icon: CheckCircle2, title: "Settle up", body: "TripSplit shows the simplest way to pay each other back and tracks confirmed payments." },
 ];
 
@@ -38,7 +38,7 @@ export default function Home() {
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <TravelPhoto src={PHOTOS.hero} alt="Turquoise beach with palm trees" className="absolute inset-0 h-full w-full" gradient="from-brand-dark via-brand to-mint" />
+        <TravelPhoto src={PHOTOS.hero} eager alt="Turquoise beach with palm trees" className="absolute inset-0 h-full w-full" gradient="from-brand-dark via-brand to-mint" />
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/55 to-slate-900/10" />
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:py-32">
           <div className="max-w-2xl fade-in">
@@ -55,7 +55,7 @@ export default function Home() {
       </section>
 
       {/* Overview */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
         <div className="grid items-center gap-12 md:grid-cols-2">
           <div>
             <p className="text-sm font-bold uppercase tracking-wider text-brand">Why TripSplit</p>
@@ -75,7 +75,7 @@ export default function Home() {
       </section>
 
       {/* Features */}
-      <section className="bg-white py-20">
+      <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-3xl font-extrabold sm:text-4xl">Everything your group needs</h2>
@@ -94,9 +94,9 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
         <h2 className="text-center text-3xl font-extrabold sm:text-4xl">How it works</h2>
-        <div className="mt-12 grid gap-6 md:grid-cols-4">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 md:grid-cols-4">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
             <div key={title} className="relative">
               <div className="flex items-center gap-3">
@@ -134,7 +134,7 @@ export default function Home() {
       </section>
 
       {/* Free tools */}
-      <section className="mx-auto max-w-6xl px-4 pt-20">
+      <section className="mx-auto max-w-6xl px-4 pt-14 sm:pt-20">
         <h2 className="text-center text-3xl font-extrabold">Free tools, no sign-up</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-slate-500">Quick answers for the group chat, even before you make a trip.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -153,7 +153,7 @@ export default function Home() {
       </section>
 
       {/* Destinations strip */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
         <div className="grid gap-4 sm:grid-cols-3">
           {[{ src: PHOTOS.city, label: "City breaks" }, { src: PHOTOS.mountains, label: "Mountain escapes" }, { src: PHOTOS.hero, label: "Beach weekends" }].map((p) => (
             <div key={p.label} className="group relative h-56 overflow-hidden rounded-3xl">

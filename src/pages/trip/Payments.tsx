@@ -60,8 +60,8 @@ export default function Payments() {
         </>} />
 
       <Notice>
-        TripSplit doesn't move money yet. Pay each other the way you normally do (cash, bank transfer, PayPal, Venmo…), then record it here.
-        A payment only reduces a debt after <b>the person who received it confirms</b>. Clicking "I paid" alone never marks a debt as paid.
+        TripSplit doesn't move money. Pay each other the way you normally do (cash, bank transfer, PayPal, Venmo…), then record it here.
+        A debt goes down once <b>the person who got the money confirms it</b>.
       </Notice>
 
       {active && me && <PayHandlesCard />}
@@ -79,12 +79,14 @@ export default function Payments() {
                   <b>{memberName(p.from_member_id)}</b> says they paid {p.to_member_id === me?.id ? "you" : <b>{memberName(p.to_member_id)}</b>} <b>{formatMoney(p.amount_cents, p.currency)}</b>
                   <div className="text-xs text-slate-500">{timeAgo(p.created_at)}{p.note && ` · “${p.note}”`}{expenseName(p.expense_id) && ` · for ${expenseName(p.expense_id)}`}</div>
                 </div>
+                <div className="flex w-full gap-2 whitespace-nowrap sm:w-auto max-sm:[&>button]:flex-1">
                 <button className="btn-green py-2" disabled={!!busy} onClick={() => void run(p.id, () => rpc("confirm_offline_payment", { p_payment: p.id, p_received: true }), "Payment confirmed")}>
                   {busy === p.id ? <Spinner /> : <CheckCircle2 size={16} />} Received
                 </button>
                 <button className="btn-secondary py-2" disabled={!!busy} onClick={() => void run(p.id + "n", () => rpc("confirm_offline_payment", { p_payment: p.id, p_received: false }), "Marked as not received")}>
                   <XCircle size={16} /> Not received
                 </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -94,7 +96,7 @@ export default function Payments() {
       {debts.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
           <p className="text-sm text-slate-600"><b>{debts.length}</b> {debts.length === 1 ? "payment settles" : "payments settle"} the whole trip.</p>
-          <button className="btn-secondary py-2 text-sm" onClick={() => void copySettlePlan()}><Copy size={15} /> Copy settle-up plan for the group chat</button>
+          <button className="btn-secondary py-2 text-sm" onClick={() => void copySettlePlan()}><Copy size={15} /> Copy settle-up plan</button>
         </div>
       )}
 
@@ -117,6 +119,7 @@ export default function Payments() {
                     </div>
                     <div className="font-display text-lg font-extrabold text-rose-600">{formatMoney(d.amount_cents, trip.currency)}</div>
                   </div>
+                  {(() => { const wait = myPendingOutgoing.filter((p) => p.to_member_id === d.to).reduce((a, p) => a + p.amount_cents, 0); return wait > 0 ? <p className="mt-2 text-xs text-slate-500">You already recorded {formatMoney(wait, trip.currency)}. It counts once {memberName(d.to)} confirms.</p> : null; })()}
                   {active && <button className="btn-primary mt-3 w-full py-2" onClick={() => setDialog({ mode: "paid", otherMemberId: d.to, amountCents: d.amount_cents })}><HandCoins size={16} /> Pay now</button>}
                 </li>
               ))}
@@ -229,7 +232,22 @@ export default function Payments() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-lg font-bold">Payment history</h2>
         {payments.length === 0 ? <div className="mt-4"><EmptyState icon={<HandCoins />} title="No payments yet" body="Recorded and confirmed payments will show up here." /></div> : (
-          <div className="mt-3 overflow-x-auto">
+          <>
+            <ul className="mt-3 divide-y divide-slate-100 text-sm sm:hidden">
+              {payments.map((p) => (
+                <li key={p.id} className="py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <span><b>{memberName(p.from_member_id)}</b> paid <b>{memberName(p.to_member_id)}</b></span>
+                    <b>{formatMoney(p.amount_cents, p.currency)}</b>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-3 text-xs text-slate-500">
+                    <span>{[formatDate(p.created_at), expenseName(p.expense_id) ?? p.note].filter(Boolean).join(" · ")}</span>
+                    <span className={`chip shrink-0 ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          <div className="mt-3 hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-slate-500">
                 <tr><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">From</th><th className="py-2 pr-3">To</th><th className="py-2 pr-3">For</th><th className="py-2 pr-3 text-right">Amount</th><th className="py-2">Status</th></tr>
@@ -248,6 +266,7 @@ export default function Payments() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

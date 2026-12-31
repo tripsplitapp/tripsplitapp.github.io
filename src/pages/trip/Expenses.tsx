@@ -11,7 +11,7 @@ import { receiptUrl } from "@/lib/receipts";
 import RecurringList from "@/components/RecurringList";
 import { csvFilename, download, expensesCsv } from "@/lib/exporters";
 import type { Expense } from "@/lib/types";
-import { Avatar, EmptyState, formatDate, Modal, PageHeader, Spinner, timeAgo, useToast } from "@/components/ui";
+import { Avatar, EmptyState, formatDate, Modal, PageHeader, plural, Spinner, timeAgo, useToast } from "@/components/ui";
 import { useTripContext } from "./TripLayout";
 import { categoryLabel } from "./Dashboard";
 
@@ -53,21 +53,21 @@ export default function Expenses() {
 
   return (
     <div>
-      <PageHeader title="Expenses" subtitle={`${list.length} shown · ${formatMoney(total, trip.currency)}`}
+      <PageHeader title="Expenses" subtitle={`${plural(list.length, "expense")} · ${formatMoney(total, trip.currency)}`}
         actions={<>
           {expenses.length > 0 && <button className="btn-secondary" title="Download a spreadsheet of every expense" onClick={() => download(csvFilename(trip), expensesCsv(trip, expenses, memberName, categoryLabel), "text/csv;charset=utf-8")}><Download size={16} /> Export</button>}
           {expenses.length > 0 && <Link className="btn-secondary" to="report" title="A printable summary you can save as a PDF"><FileText size={16} /> Report</Link>}
-          {canWrite && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add expense</button>}
+          {canWrite && <button className="btn-primary order-first w-full sm:order-none sm:w-auto" onClick={() => setAdding(true)}><Plus size={16} /> Add expense</button>}
         </>} />
 
       {canWrite && <QuickAdd t={t} compact />}
 
       <RecurringList t={t} />
 
-      <div className="card mb-5 grid gap-3 p-4 sm:grid-cols-4">
-        <div className="relative sm:col-span-2">
+      <div className="card mb-5 grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+        <div className="relative col-span-2">
           <Search size={16} className="absolute left-3 top-3 text-slate-400" />
-          <input className="input pl-9" placeholder="Search expenses" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input pl-9" aria-label="Search expenses" placeholder="Search expenses" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <select className="input" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
           <option value="all">All categories</option>
@@ -80,7 +80,7 @@ export default function Expenses() {
       </div>
 
       {list.length === 0 ? (
-        <EmptyState icon={<Receipt />} title={showDeleted ? "No deleted expenses" : "No expenses found"} body={showDeleted ? undefined : "Add an expense or change the filters."} />
+        <EmptyState icon={<Receipt />} title={showDeleted ? "No deleted expenses" : expenses.length ? "No expenses match" : "No expenses yet"} body={showDeleted ? undefined : expenses.length ? "Try a different search or filter." : "Add the first one: the hotel, dinner, gas…"} />
       ) : (
         <div className="card divide-y divide-slate-100 overflow-hidden">
           {list.map((e) => {
@@ -92,22 +92,22 @@ export default function Expenses() {
             const settledCount = nonPayerShares.filter((p) => paidToward(e, p.member_id) >= p.share_cents).length;
             return (
               <div key={e.id}>
-                <button className="flex w-full items-center gap-4 p-4 text-left hover:bg-slate-50" onClick={() => setOpen(isOpen ? null : e.id)}>
+                <button className="flex w-full items-center gap-3 p-4 text-left hover:bg-slate-50 sm:gap-4" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : e.id)}>
                   <div className="hidden h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand sm:flex">
                     <span className="text-[10px] font-bold uppercase">{formatDate(e.expense_date, { month: "short" })}</span>
                     <span className="font-display text-base font-extrabold leading-none">{formatDate(e.expense_date, { day: "numeric" })}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className={`truncate font-semibold ${e.deleted_at ? "line-through text-slate-400" : ""}`}>{e.description}{e.receipt_path && <Camera size={13} className="ml-1.5 inline text-slate-400" aria-label="Has receipt" />}{(() => { const n = t.comments.filter((c) => c.expense_id === e.id).length; return n ? <span className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-normal text-slate-400"><MessageCircle size={12} />{n}</span> : null; })()}</div>
-                    <div className="truncate text-xs text-slate-500">
-                      <span className="sm:hidden">{formatDate(e.expense_date)} · </span>{e.original_currency && e.original_amount_cents ? `${formatMoney(e.original_amount_cents, e.original_currency)} · ` : ""}{categoryLabel(e.category)} · {e.payers.map((p) => memberName(p.member_id)).join(" & ")} paid
+                    <div className={`line-clamp-2 font-semibold sm:line-clamp-1 ${e.deleted_at ? "line-through text-slate-400" : ""}`}>{e.description}{e.receipt_path && <Camera size={13} className="ml-1.5 inline text-slate-400" aria-label="Has receipt" />}{(() => { const n = t.comments.filter((c) => c.expense_id === e.id).length; return n ? <span className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-normal text-slate-400"><MessageCircle size={12} />{n}</span> : null; })()}</div>
+                    <div className="line-clamp-2 text-xs text-slate-500 sm:line-clamp-1">
+                      <span className="sm:hidden">{formatDate(e.expense_date, { month: "short", day: "numeric" })} · </span>{e.original_currency && e.original_amount_cents ? `${formatMoney(e.original_amount_cents, e.original_currency)} · ` : ""}{categoryLabel(e.category)} · {e.payers.map((p) => memberName(p.member_id)).join(" & ")} paid
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <div className="font-display font-extrabold">{formatMoney(e.amount_cents, trip.currency)}</div>
-                    {me && (myShare > 0 || iPaid > 0) && (
-                      <div className={`text-xs font-semibold ${iPaid - myShare >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                        {iPaid - myShare >= 0 ? `you lent ${formatMoney(iPaid - myShare, trip.currency)}` : `your share ${formatMoney(myShare, trip.currency)}`}
+                    {me && iPaid !== myShare && (
+                      <div className={`text-xs font-semibold ${iPaid > myShare ? "text-emerald-600" : "text-rose-600"}`}>
+                        {iPaid > myShare ? `you lent ${formatMoney(iPaid - myShare, trip.currency)}` : `your share ${formatMoney(myShare, trip.currency)}`}
                       </div>
                     )}
                   </div>
@@ -163,12 +163,12 @@ export default function Expenses() {
                     </p>
                     {canWrite && !e.deleted_at && (
                       <div className="mt-4 flex flex-wrap gap-2">
-                        {me && myShare > 0 && iPaid === 0 && (
-                          <button className="btn-primary py-2" onClick={() => setPayDialog({ mode: "paid", otherMemberId: e.payers[0]?.member_id, amountCents: Math.max(myShare - paidToward(e, me.id), 0) || myShare, expenseId: e.id, expenseLabel: e.description })}>
+                        {me && iPaid === 0 && myShare > paidToward(e, me.id) && members.some((m) => m.id === e.payers[0]?.member_id) && (
+                          <button className="btn-primary py-2" onClick={() => setPayDialog({ mode: "paid", otherMemberId: e.payers[0]?.member_id, amountCents: myShare - paidToward(e, me.id), expenseId: e.id, expenseLabel: e.description })}>
                             <HandCoins size={15} /> Pay my share
                           </button>
                         )}
-                        {me && iPaid > 0 && nonPayerShares.length > 0 && (
+                        {me && iPaid > 0 && settledCount < nonPayerShares.length && (
                           <button className="btn-secondary py-2" onClick={() => {
                             const first = nonPayerShares.find((p) => paidToward(e, p.member_id) < p.share_cents);
                             setPayDialog({ mode: "request", otherMemberId: first?.member_id, amountCents: first ? first.share_cents - paidToward(e, first.member_id) : undefined, expenseId: e.id, expenseLabel: e.description });
@@ -186,9 +186,9 @@ export default function Expenses() {
         </div>
       )}
 
-      <button className="btn-ghost mt-4 text-xs" onClick={() => setShowDeleted((s) => !s)}>
-        {showDeleted ? "Back to active expenses" : `View deleted expense history (${deletedExpenses.length})`}
-      </button>
+      {(showDeleted || deletedExpenses.length > 0) && <button className="btn-ghost mt-4 text-xs" onClick={() => setShowDeleted((s) => !s)}>
+        {showDeleted ? "Back to active expenses" : `View deleted expenses (${deletedExpenses.length})`}
+      </button>}
 
       <ExpenseForm open={adding || !!editing} expense={editing} onClose={() => { setAdding(false); setEditing(null); }} trip={trip} members={members} me={me} pot={t.pot} onSaved={() => void t.reload()} />
       <PaymentDialog state={payDialog} onClose={() => setPayDialog(null)} trip={trip} members={members} me={me} onDone={() => void t.reload()} />
@@ -262,7 +262,7 @@ function Comments({ expenseId, canWrite }: { expenseId: string; canWrite: boolea
       )}
       {canWrite && (
         <form onSubmit={send} className="mt-2 flex gap-2">
-          <input className="input py-2 text-sm" maxLength={1000} value={text} onChange={(ev) => setText(ev.target.value)} placeholder="Ask a question or add context" />
+          <input className="input py-2 text-sm" maxLength={1000} value={text} aria-label="Comment" onChange={(ev) => setText(ev.target.value)} placeholder="Ask a question or add context" />
           <button className="btn-secondary py-2 text-sm" disabled={busy || !text.trim()}>{busy ? <Spinner /> : "Post"}</button>
         </form>
       )}
